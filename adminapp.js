@@ -11,6 +11,10 @@ import {
   obtenerUsuarioLocal
 } from "./socioID.js";
 
+import {
+  procesarAutorizacionMercadoPago
+} from "./mpoauthvalidate.js";
+
 
 /* =========================
    INICIAR APLICACIÓN
@@ -19,6 +23,11 @@ import {
 async function iniciarApp() {
 
   await authInicializada;
+
+  // Procesar primero un posible retorno OAuth de Mercado Pago.
+  // Si la autorización se completa, después continúa la navegación
+  // normal según el estado del usuario y sus eventos.
+  await procesarAutorizacionMercadoPago();
 
 
   const userId =
