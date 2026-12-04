@@ -1,4 +1,5 @@
 import { supabase } from "./supabase.js";
+import { obtenerUsuarioLocal } from "./socioID.js";
 
 export async function procesarAutorizacionMercadoPago() {
 
@@ -145,15 +146,12 @@ async function procesarCheckoutPro(code, state) {
 
 async function procesarCheckoutAPI(code, state) {
 
-  const {
-    data: { session },
-    error: sessionError
-  } = await supabase.auth.getSession();
+  const socioid =
+    obtenerUsuarioLocal();
 
-  if (sessionError || !session?.user?.id) {
+  if (!socioid) {
     console.error(
-      "No se pudo validar la sesión para Checkout API:",
-      sessionError
+      "No se encontró el ID del socio en el almacenamiento local."
     );
 
     return false;
@@ -169,7 +167,8 @@ async function procesarCheckoutAPI(code, state) {
       {
         body: {
           code,
-          state
+          state,
+          socioid
         }
       }
     );
