@@ -1,5 +1,14 @@
 import { NavigateUX } from "./NAVIGATEUX/navigateUX.js";
 
+const MP_CHECKOUT_API_CLIENT_ID =
+  "REEMPLAZAR_CON_CLIENT_ID_DE_CHECKOUT_API";
+
+const MP_REDIRECT_URI =
+  "https://fabioboschel-lang.github.io/SOCIO.APP/";
+
+const MP_SESSION_KEY =
+  "sb-qexgbswdbwlpydolpcll-auth-token";
+
 export function MercadoPago(app) {
 
   app.innerHTML = `
@@ -10,156 +19,199 @@ export function MercadoPago(app) {
         Conectá tu cuenta de Mercado Pago
       </h1>
 
-      <p class="mercadopago-description">
-        Conectá tu cuenta para poder recibir los pagos de tus eventos.
-      </p>
+      <div class="mercadopago-options">
 
-      <button
-        id="mercadopagoBtn"
-        class="mercadopago-btn"
-      >
-        Conectar Mercado Pago
-      </button>
+        <section class="mercadopago-card">
+
+          <h2 class="mercadopago-card-title">
+            Mercado Pago Checkout Pro
+          </h2>
+
+          <p class="mercadopago-card-description">
+            Conectá tu cuenta para recibir los pagos de tus eventos mediante Checkout Pro.
+          </p>
+
+          <button
+            id="mercadopagoBtn"
+            class="mercadopago-btn"
+            type="button"
+          >
+            Autorizar Checkout Pro
+          </button>
+
+        </section>
+
+        <section class="mercadopago-card">
+
+          <h2 class="mercadopago-card-title">
+            Mercado Pago Checkout API
+          </h2>
+
+          <p class="mercadopago-card-description">
+            Conectá tu cuenta para habilitar el procesamiento de pagos mediante Checkout API.
+          </p>
+
+          <button
+            id="mercadopagoCheckoutApiBtn"
+            class="mercadopago-btn mercadopago-btn-api"
+            type="button"
+          >
+            Autorizar Checkout API
+          </button>
+
+        </section>
+
+      </div>
 
     </div>
 
   `;
+
   NavigateUX(app);
 
   document
     .getElementById("mercadopagoBtn")
-    .addEventListener(
-      "click",
-      () => {
+    .addEventListener("click", iniciarAutorizacionCheckoutPro);
 
-        /*
-         * =========================
-         * OBTENER SESIÓN LOCAL
-         * =========================
-         */
-
-        const storedSession =
-          localStorage.getItem(
-            "sb-qexgbswdbwlpydolpcll-auth-token"
-          );
+  document
+    .getElementById("mercadopagoCheckoutApiBtn")
+    .addEventListener("click", iniciarAutorizacionCheckoutAPI);
+}
 
 
-        if (!storedSession) {
+/* =========================
+   OBTENER USUARIO LOCAL
+   ========================= */
 
-          alert(
-            "No hay una sesión local."
-          );
+function obtenerUsuarioDeSesionLocal() {
 
-          return;
+  const storedSession =
+    localStorage.getItem(MP_SESSION_KEY);
 
-        }
+  if (!storedSession) {
+    alert("No hay una sesión local.");
+    return null;
+  }
 
+  let session;
 
-        let session;
+  try {
+    session = JSON.parse(storedSession);
+  } catch (error) {
+    console.error("Sesión local inválida:", error);
+    alert("Sesión local inválida.");
+    return null;
+  }
 
+  const userId =
+    session?.user?.id;
 
-        try {
+  if (!userId) {
+    alert("No se encontró el ID de usuario.");
+    return null;
+  }
 
-          session =
-            JSON.parse(
-              storedSession
-            );
-
-        } catch (error) {
-
-          console.error(
-            "Sesión local inválida:",
-            error
-          );
-
-          alert(
-            "Sesión local inválida."
-          );
-
-          return;
-
-        }
-
-
-        /*
-         * =========================
-         * OBTENER USER ID
-         * =========================
-         */
-
-        const userId =
-          session?.user?.id;
+  return userId;
+}
 
 
-        if (!userId) {
+/* =========================
+   CHECKOUT PRO
+   Se conserva el state actual
+   para no alterar la integración.
+   ========================= */
 
-          alert(
-            "No se encontró el ID de usuario."
-          );
+function iniciarAutorizacionCheckoutPro() {
 
-          return;
+  const userId =
+    obtenerUsuarioDeSesionLocal();
 
-        }
+  if (!userId) return;
 
+  const clientId =
+    "3944581132326328";
 
-        /*
-         * =========================
-         * MERCADO PAGO
-         * =========================
-         */
+  const authorizationUrl =
+    new URL("https://auth.mercadopago.com.ar/authorization");
 
-        const state =
-          userId;
+  authorizationUrl.searchParams.set("client_id", clientId);
+  authorizationUrl.searchParams.set("response_type", "code");
+  authorizationUrl.searchParams.set("platform_id", "mp");
+  authorizationUrl.searchParams.set("redirect_uri", MP_REDIRECT_URI);
+  authorizationUrl.searchParams.set("state", userId);
 
-        const clientId =
-          "3944581132326328";
-
-        const redirectUri =
-          "https://fabioboschel-lang.github.io/SOCIO.APP/";
-
-
-        const authorizationUrl =
-          new URL(
-            "https://auth.mercadopago.com.ar/authorization"
-          );
+  window.location.href =
+    authorizationUrl.toString();
+}
 
 
-        authorizationUrl.searchParams.set(
-          "client_id",
-          clientId
-        );
+/* =========================
+   CHECKOUT API
+   State aleatorio e independiente
+   del flujo Checkout Pro.
+   ========================= */
 
-        authorizationUrl.searchParams.set(
-          "response_type",
-          "code"
-        );
+function iniciarAutorizacionCheckoutAPI() {
 
-        authorizationUrl.searchParams.set(
-          "platform_id",
-          "mp"
-        );
+  const userId =
+    obtenerUsuarioDeSesionLocal();
 
-        authorizationUrl.searchParams.set(
-          "redirect_uri",
-          redirectUri
-        );
+  if (!userId) return;
 
-        authorizationUrl.searchParams.set(
-          "state",
-          state
-        );
-
-
-        /*
-         * =========================
-         * REDIRIGIR A MERCADO PAGO
-         * =========================
-         */
-
-        window.location.href =
-          authorizationUrl.toString();
-
-      }
+  if (
+    !MP_CHECKOUT_API_CLIENT_ID ||
+    MP_CHECKOUT_API_CLIENT_ID ===
+      "REEMPLAZAR_CON_CLIENT_ID_DE_CHECKOUT_API"
+  ) {
+    alert(
+      "Falta configurar el Client ID de producción de Checkout API en mercadopago.js."
     );
+    return;
+  }
 
+  const stateBytes =
+    new Uint8Array(32);
+
+  crypto.getRandomValues(stateBytes);
+
+  const state =
+    Array.from(stateBytes)
+      .map(byte => byte.toString(16).padStart(2, "0"))
+      .join("");
+
+  sessionStorage.setItem(
+    "mp_oauth_checkout_api_state",
+    state
+  );
+
+  const authorizationUrl =
+    new URL("https://auth.mercadopago.com.ar/authorization");
+
+  authorizationUrl.searchParams.set(
+    "client_id",
+    MP_CHECKOUT_API_CLIENT_ID
+  );
+
+  authorizationUrl.searchParams.set(
+    "response_type",
+    "code"
+  );
+
+  authorizationUrl.searchParams.set(
+    "platform_id",
+    "mp"
+  );
+
+  authorizationUrl.searchParams.set(
+    "redirect_uri",
+    MP_REDIRECT_URI
+  );
+
+  authorizationUrl.searchParams.set(
+    "state",
+    state
+  );
+
+  window.location.href =
+    authorizationUrl.toString();
 }
