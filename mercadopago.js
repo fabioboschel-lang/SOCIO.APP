@@ -1,7 +1,7 @@
 import { NavigateUX } from "./NAVIGATEUX/navigateUX.js";
 
 const MP_CHECKOUT_API_CLIENT_ID =
-  "REEMPLAZAR_CON_CLIENT_ID_DE_CHECKOUT_API";
+  "3241047414929535";
 
 const MP_REDIRECT_URI =
   "https://fabioboschel-lang.github.io/SOCIO.APP/";
