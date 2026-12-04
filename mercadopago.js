@@ -4,7 +4,7 @@ const MP_CHECKOUT_API_CLIENT_ID =
   "3241047414929535";
 
 const MP_REDIRECT_URI =
-  "https://fabioboschel-lang.github.io/SOCIO.APP/";
+  "https://passflow.space/";
 
 const MP_SESSION_KEY =
   "sb-qexgbswdbwlpydolpcll-auth-token";
