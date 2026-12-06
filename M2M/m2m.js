@@ -150,7 +150,7 @@ async function cargarEvento(socioId, eventId, eventoSeleccionado) {
     }
 
     etapa = "consultar tickets en Supabase";
-    const tickets = await obtenerTickets(socioId);
+    const tickets = await obtenerTickets(eventId);
 
     etapa = "cargar datos del evento en el HTML";
     cargarDatos(eventoSeleccionado);
