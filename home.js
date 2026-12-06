@@ -1,288 +1,130 @@
 import { supabase } from "./supabase.js";
-
 import { NavigateUX } from "./NAVIGATEUX/navigateUX.js";
 
-export function Home(app) {
-
-  app.innerHTML = `
-
+export function Home(app, eventId, navigate) {
+  app.innerHTML = \`
     <main class="home-view">
-
-      <!-- =========================
-           ENLACE DE COMPRA
-           ========================= -->
-
-      <section class="event-link-container">
-
-        <h1 class="event-link-title">
-          Enlace del evento...
-        </h1>
-
-        <p
-          id="purchaseLinkStatus"
-          class="event-link-status"
-        >
-          Generando enlace...
-        </p>
-
-        <a
-          id="purchaseLink"
-          class="event-link"
-          href="#"
-          target="_blank"
-          rel="noopener noreferrer"
-          style="display: none;"
-        ></a>
-
-      </section>
-
-
-      <!-- =========================
-           ENLACE DE ESCANEO
-           ========================= -->
-
-      <section class="event-link-container">
-
-        <h1 class="event-link-title">
-          Enlace de escaneo
-        </h1>
-
-        <p
-          id="scanLinkStatus"
-          class="event-link-status"
-        >
-          Generando enlace...
-        </p>
-
-        <a
-          id="scanLink"
-          class="event-link"
-          href="#"
-          target="_blank"
-          rel="noopener noreferrer"
-          style="display: none;"
-        ></a>
-
-      </section>
-
+      <header class="home-header">
+        <h1 class="home-title">Mis eventos</h1>
+        <p class="home-description">Administrá tus eventos y compartí sus enlaces.</p>
+      </header>
+      <div id="eventsContainer" class="events-container">
+        <p id="eventsStatus" class="events-status">Cargando eventos...</p>
+      </div>
     </main>
+  \`;
 
-  `;
-
-
-  cargarHome();
+  cargarHome(navigate);
   NavigateUX(app);
-
 }
 
+async function cargarHome(navigate) {
+  const eventsContainer = document.getElementById("eventsContainer");
+  const eventsStatus = document.getElementById("eventsStatus");
 
-async function cargarHome() {
-
-  const purchaseLinkStatus =
-    document.getElementById(
-      "purchaseLinkStatus"
-    );
-
-  const purchaseLink =
-    document.getElementById(
-      "purchaseLink"
-    );
-
-
-  const scanLinkStatus =
-    document.getElementById(
-      "scanLinkStatus"
-    );
-
-  const scanLink =
-    document.getElementById(
-      "scanLink"
-    );
-
-
-  /*
-   * =========================
-   * OBTENER SESIÓN LOCAL
-   * =========================
-   */
-
-  const storedSession =
-    localStorage.getItem(
-      "sb-qexgbswdbwlpydolpcll-auth-token"
-    );
-
+  const storedSession = localStorage.getItem("sb-qexgbswdbwlpydolpcll-auth-token");
 
   if (!storedSession) {
-
-    purchaseLinkStatus.textContent =
-      "No hay una sesión local.";
-
-    scanLinkStatus.textContent =
-      "No hay una sesión local.";
-
+    eventsStatus.textContent = "No hay una sesión local.";
     return;
-
   }
-
 
   let session;
 
-
   try {
-
-    session =
-      JSON.parse(
-        storedSession
-      );
-
+    session = JSON.parse(storedSession);
   } catch (error) {
-
-    console.error(
-      "Sesión local inválida:",
-      error
-    );
-
-    purchaseLinkStatus.textContent =
-      "Sesión local inválida.";
-
-    scanLinkStatus.textContent =
-      "Sesión local inválida.";
-
+    console.error("Sesión local inválida:", error);
+    eventsStatus.textContent = "Sesión local inválida.";
     return;
-
   }
 
-
-  const userId =
-    session?.user?.id;
-
+  const userId = session?.user?.id;
 
   if (!userId) {
-
-    purchaseLinkStatus.textContent =
-      "No se encontró el ID de usuario.";
-
-    scanLinkStatus.textContent =
-      "No se encontró el ID de usuario.";
-
+    eventsStatus.textContent = "No se encontró el ID de usuario.";
     return;
-
   }
 
-
-  /*
-   * =========================
-   * OBTENER EVENTO
-   * =========================
-   */
-
-  const {
-    data: evento,
-    error
-  } =
-    await supabase
-      .from("Eventos")
-      .select("id")
-      .eq(
-        "ID usuario",
-        userId
-      )
-      .limit(1)
-      .maybeSingle();
-
+  const { data: eventos, error } = await supabase
+    .from("Eventos")
+    .select("id, nombre")
+    .eq("ID usuario", userId);
 
   if (error) {
-
-    console.error(
-      "Error obteniendo evento:",
-      error
-    );
-
-    purchaseLinkStatus.textContent =
-      "No se pudo obtener el evento.";
-
-    scanLinkStatus.textContent =
-      "No se pudo obtener el evento.";
-
+    console.error("Error obteniendo eventos:", error);
+    eventsStatus.textContent = "No se pudieron obtener los eventos.";
     return;
-
   }
 
-
-  if (!evento) {
-
-    purchaseLinkStatus.textContent =
-      "No existe un evento creado.";
-
-    scanLinkStatus.textContent =
-      "No existe un evento creado.";
-
+  if (!eventos || eventos.length === 0) {
+    eventsStatus.textContent = "No tenés eventos creados.";
     return;
-
   }
 
+  eventsStatus.remove();
 
-  /*
-   * =========================
-   * ID DEL EVENTO
-   * =========================
-   */
+  eventos.forEach((evento) => {
+    const card = document.createElement("section");
+    card.className = "event-card";
 
-  const eventoId =
-    evento.id;
+    const title = document.createElement("h2");
+    title.className = "event-card-title";
+    title.textContent = evento.nombre || "Evento sin nombre";
 
+    const purchaseSection = document.createElement("div");
+    purchaseSection.className = "event-link-section";
 
-  /*
-   * =========================
-   * ENLACE DE COMPRA
-   * =========================
-   */
+    const purchaseLabel = document.createElement("h3");
+    purchaseLabel.className = "event-link-heading";
+    purchaseLabel.textContent = "Página de venta";
 
-  const purchaseUrl =
-  "https://fabioboschel-lang.github.io/eventos/" +
-  "#/evento/" +
-  encodeURIComponent(
-    eventoId
-  );
+    const purchaseDescription = document.createElement("p");
+    purchaseDescription.className = "event-link-description";
+    purchaseDescription.textContent = "Mostrá este enlace a tus clientes para vender entradas.";
 
+    const purchaseLink = document.createElement("a");
+    purchaseLink.className = "event-link";
+    purchaseLink.href =
+      "https://fabioboschel-lang.github.io/eventos/#/evento/" +
+      encodeURIComponent(evento.id);
+    purchaseLink.textContent = purchaseLink.href;
+    purchaseLink.target = "_blank";
+    purchaseLink.rel = "noopener noreferrer";
 
-  purchaseLink.href =
-    purchaseUrl;
+    purchaseSection.append(purchaseLabel, purchaseDescription, purchaseLink);
 
-  purchaseLink.textContent =
-    purchaseUrl;
+    const scanSection = document.createElement("div");
+    scanSection.className = "event-link-section";
 
-  purchaseLink.style.display =
-    "block";
+    const scanLabel = document.createElement("h3");
+    scanLabel.className = "event-link-heading";
+    scanLabel.textContent = "Enlace de escaneo";
 
-  purchaseLinkStatus.textContent =
-    "Compartí este enlace con las personas que quieran comprar entradas.";
+    const scanDescription = document.createElement("p");
+    scanDescription.className = "event-link-description";
+    scanDescription.textContent = "Compartí este enlace con tu staff para escanear los tickets.";
 
+    const scanLink = document.createElement("a");
+    scanLink.className = "event-link";
+    scanLink.href =
+      "https://fabioboschel-lang.github.io/ValidarTickets/?evento=" +
+      encodeURIComponent(evento.id);
+    scanLink.textContent = scanLink.href;
+    scanLink.target = "_blank";
+    scanLink.rel = "noopener noreferrer";
 
-  /*
-   * =========================
-   * ENLACE DE ESCANEO
-   * =========================
-   */
+    scanSection.append(scanLabel, scanDescription, scanLink);
 
-  const scanUrl =
-    "https://fabioboschel-lang.github.io/ValidarTickets/" +
-    "?evento=" +
-    encodeURIComponent(
-      eventoId
-    );
+    const editButton = document.createElement("button");
+    editButton.type = "button";
+    editButton.className = "event-edit-button";
+    editButton.textContent = "Editar";
+    editButton.addEventListener("click", () => {
+      navigate("m2m", evento.id);
+    });
 
-
-  scanLink.href =
-    scanUrl;
-
-  scanLink.textContent =
-    scanUrl;
-
-  scanLink.style.display =
-    "block";
-
-  scanLinkStatus.textContent =
-    "Compartí este enlace con tu staff para que puedan escanear los tickets.";
-
+    card.append(title, purchaseSection, scanSection, editButton);
+    eventsContainer.appendChild(card);
+  });
 }
