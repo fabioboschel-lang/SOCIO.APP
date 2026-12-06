@@ -52,13 +52,13 @@ export async function cargarSocioStyle(eventId, socioId) {
   try {
     const { data: estilo, error } = await supabase
       .from("sociostyle")
-      .select(\`
+      .select(`
         eventid,
         socioid,
         "color de fondo",
         planilla,
         tipografia
-      \`)
+      `)
       .eq("eventid", eventId)
       .eq("socioid", socioId)
       .maybeSingle();
