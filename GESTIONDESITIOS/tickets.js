@@ -214,11 +214,42 @@ export async function GestionTickets(app, eventId, navigate) {
     saveButton.textContent = "Guardando...";
 
     try {
-      const { error: upsertError } = await supabase
-        .from("ticketsdate")
-        .upsert(payload, { onConflict: "id" });
+      const existingTickets = payload.filter((ticket) => ticket.id);
+      const newTickets = payload
+        .filter((ticket) => !ticket.id)
+        .map(({ eventid, nombre, precio, limite, orden }) => ({
+          eventid,
+          nombre,
+          precio,
+          limite,
+          orden
+        }));
 
-      if (upsertError) throw upsertError;
+      for (const ticket of existingTickets) {
+        const { data: updatedTicket, error: updateTicketError } = await supabase
+          .from("ticketsdate")
+          .update({
+            nombre: ticket.nombre,
+            precio: ticket.precio,
+            limite: ticket.limite,
+            orden: ticket.orden
+          })
+          .eq("id", ticket.id)
+          .eq("eventid", eventId)
+          .select("id")
+          .maybeSingle();
+
+        if (updateTicketError) throw updateTicketError;
+        if (!updatedTicket) throw new Error("No se pudo actualizar uno de los tipos de entrada.");
+      }
+
+      if (newTickets.length) {
+        const { error: insertTicketsError } = await supabase
+          .from("ticketsdate")
+          .insert(newTickets);
+
+        if (insertTicketsError) throw insertTicketsError;
+      }
 
       const { data: updatedEvent, error: capacityError } = await supabase
         .from("Eventos")
