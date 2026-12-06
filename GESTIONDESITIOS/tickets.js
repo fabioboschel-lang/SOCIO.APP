@@ -84,6 +84,18 @@ export async function GestionTickets(app, eventId, navigate) {
     [...ticketList.children].forEach((card, index) => {
       card.querySelector(".create-ticket-number").textContent = `Entrada ${index + 1}`;
       card.dataset.ticketIndex = String(index);
+
+      const nameInput = card.querySelector(".create-ticket-name");
+      const priceInput = card.querySelector(".create-ticket-price");
+      nameInput.id = `gestion-ticket-name-${index}`;
+      nameInput.closest(".create-field").querySelector("label").htmlFor = nameInput.id;
+      priceInput.id = `gestion-ticket-price-${index}`;
+      priceInput.closest(".create-field").querySelector("label").htmlFor = priceInput.id;
+
+      card.querySelectorAll(".create-ticket-limit-mode").forEach((radio) => {
+        radio.name = `gestion-ticket-limit-${index}`;
+      });
+
       const removeButton = card.querySelector(".create-ticket-remove");
       removeButton.hidden = ticketList.children.length === 1;
     });
