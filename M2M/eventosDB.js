@@ -1,41 +1,38 @@
 import { supabase } from "../supabase.js";
 
-export async function obtenerEvento(socioId) {
+export async function obtenerEvento(socioId, eventId) {
   try {
-    const {
-      data: evento,
-      error
-    } =
-      await supabase
-        .from("Eventos")
-        .select(`
-          id,
-          nombre,
-          imagen,
-          descripcion,
-          fecha,
-          "ID usuario"
-        `)
-        .eq(
-          "ID usuario",
-          socioId
-        )
-        .maybeSingle();
+    let consulta = supabase
+      .from("Eventos")
+      .select(\`
+        id,
+        nombre,
+        imagen,
+        descripcion,
+        fecha,
+        "ID usuario"
+      \`)
+      .eq("ID usuario", socioId);
+
+    if (eventId) {
+      consulta = consulta.eq("id", eventId);
+    }
+
+    const { data: evento, error } = await consulta.maybeSingle();
 
     if (error) {
-      console.error("Error de Supabase al obtener evento:", { socioId, error });
+      console.error("Error de Supabase al obtener evento:", { socioId, eventId, error });
       return null;
     }
 
     if (!evento) {
-      console.warn("La consulta de Eventos no devolvió registros para el socioId:", socioId);
+      console.warn("No se encontró el evento solicitado:", { socioId, eventId });
       return null;
     }
 
     return evento;
-
   } catch (error) {
-    console.error("Excepción inesperada consultando Eventos:", { socioId, error });
+    console.error("Excepción inesperada consultando Eventos:", { socioId, eventId, error });
     return null;
   }
 }
