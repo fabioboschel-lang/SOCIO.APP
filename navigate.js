@@ -4,44 +4,23 @@ import { m2m } from "./M2M/m2m.js";
 import { MercadoPago } from "./mercadopago.js";
 import { Create } from "./CREATE/create.js";
 
-
-const app =
-  document.getElementById("app");
-
+const app = document.getElementById("app");
 
 const routes = {
-
   sesion: Sesion,
-
   home: Home,
-
   m2m: m2m,
-
   mercadopago: MercadoPago,
-
   create: Create
-
 };
 
-
-export function navigate(route) {
-
-  const screen =
-    routes[route];
-
+export function navigate(route, eventId) {
+  const screen = routes[route];
 
   if (!screen) {
-
-    console.error(
-      "Ruta inexistente:",
-      route
-    );
-
+    console.error("Ruta inexistente:", route);
     return;
-
   }
 
-
-  screen(app);
-
+  screen(app, eventId, navigate);
 }
