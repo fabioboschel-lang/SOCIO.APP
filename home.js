@@ -2,7 +2,7 @@ import { supabase } from "./supabase.js";
 import { NavigateUX } from "./NAVIGATEUX/navigateUX.js";
 
 export function Home(app, eventId, navigate) {
-  app.innerHTML = \`
+  app.innerHTML = `
     <main class="home-view">
       <header class="home-header">
         <h1 class="home-title">Mis eventos</h1>
@@ -12,7 +12,7 @@ export function Home(app, eventId, navigate) {
         <p id="eventsStatus" class="events-status">Cargando eventos...</p>
       </div>
     </main>
-  \`;
+  `;
 
   cargarHome(navigate);
   NavigateUX(app);
