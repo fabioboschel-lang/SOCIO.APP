@@ -38,7 +38,7 @@ OBTENER TICKETS
 */
 
 
-export async function obtenerTickets(socioId) {
+export async function obtenerTickets(eventId) {
 
   let tickets;
   let error;
@@ -47,37 +47,14 @@ export async function obtenerTickets(socioId) {
     ({
       data: tickets,
       error
-    } =
-      await supabase
+    } = await supabase
       .from("ticketsdate")
-      .select(`
-        
-
-        socioid,
-
-        tipo1,
-        tipo2,
-        tipo3,
-        tipo4,
-        tipo5,
-        tipo6,
-        tipo7,
-
-        valor1,
-        valor2,
-        valor3,
-        valor4,
-        valor5,
-        valor6,
-        valor7
-      `)
-      .eq(
-        "socioid",
-        socioId
-      )
-        .maybeSingle());
+      .select("id, eventid, nombre, precio, limite, orden")
+      .eq("eventid", eventId)
+      .order("orden", { ascending: true })
+      .order("id", { ascending: true }));
   } catch (requestError) {
-    console.error("Excepción consultando tickets en Supabase:", { socioId, error: requestError });
+    console.error("Excepción consultando tickets en Supabase:", { eventId, error: requestError });
     throw requestError;
   }
 
@@ -110,9 +87,9 @@ export async function obtenerTickets(socioId) {
   ==========================================================
   */
 
-  if (!tickets) {
+  if (!tickets || tickets.length === 0) {
 
-    return null;
+    return tickets;
 
   }
 
@@ -161,22 +138,10 @@ export async function obtenerTickets(socioId) {
   ==========================================================
   */
 
-  for (
-    let i = 1;
-    i <= 7;
-    i++
-  ) {
+  for (const ticket of tickets) {
 
-    const tipo =
-      tickets[
-        `tipo${i}`
-      ];
-
-
-    const valor =
-      tickets[
-        `valor${i}`
-      ];
+    const tipo = ticket.nombre;
+    const valor = ticket.precio;
 
 
     /*
