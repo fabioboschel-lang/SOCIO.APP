@@ -27,7 +27,7 @@ export async function m2m(app, eventId) {
     if (!eventoSeleccionado) {
       throw new Error(
         eventId
-          ? \`No se encontró el evento \${eventId} para este socio.\`
+          ? `No se encontró el evento ${eventId} para este socio.`
           : "No se pudo determinar un evento. Seleccioná un evento desde Home."
       );
     }
@@ -35,11 +35,11 @@ export async function m2m(app, eventId) {
     const selectedEventId = eventoSeleccionado.id;
 
     etapa = "renderizar estructura HTML";
-    app.innerHTML = \`
-      \${visualizacionHTML}
-      \${edicionHTML}
-      \${alternadorHTML}
-    \`;
+    app.innerHTML = `
+      ${visualizacionHTML}
+      ${edicionHTML}
+      ${alternadorHTML}
+    `;
 
     etapa = "inicializar previsualización de personalización";
     document.querySelectorAll('input[name="colorFondo"]').forEach((selector) => {
@@ -133,7 +133,7 @@ export async function m2m(app, eventId) {
     await cargarEvento(socioId, selectedEventId, eventoSeleccionado);
 
   } catch (error) {
-    console.error(\`Error inicializando M2M durante: \${etapa}\`, error);
+    console.error(`Error inicializando M2M durante: ${etapa}`, error);
     mostrarError();
   }
 }
@@ -158,7 +158,7 @@ async function cargarEvento(socioId, eventId, eventoSeleccionado) {
     loading.style.display = "none";
     container.style.display = "block";
   } catch (error) {
-    console.error(\`Error cargando evento durante: \${etapa}\`, { socioId, eventId, error });
+    console.error(`Error cargando evento durante: ${etapa}`, { socioId, eventId, error });
     throw error;
   }
 }
