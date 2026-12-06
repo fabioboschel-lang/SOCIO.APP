@@ -782,6 +782,8 @@ export function Create(app) {
 
   async function publishEvent() {
 
+    let eventCreated = false;
+
     if (
       isPublishing
     ) {
@@ -938,6 +940,32 @@ export function Create(app) {
       }
 
 
+      eventCreated = true;
+
+
+      /* ========================================
+         CONFIGURACIÓN INICIAL DEL EVENTO
+      ======================================== */
+
+      const {
+        error: styleInsertError
+      } =
+        await supabase
+          .from("sociostyle")
+          .insert({
+            eventid: evento.id,
+            socioid: user.id,
+            planilla: "simple",
+            tipografia: "Georgia",
+            "color de fondo": "#8b5cf6"
+          });
+
+
+      if (styleInsertError) {
+        throw styleInsertError;
+      }
+
+
       /* ========================================
          HOME
       ======================================== */
@@ -958,7 +986,10 @@ export function Create(app) {
        * posterior falló, la eliminamos.
        */
 
-      if (imagePath) {
+      if (
+        imagePath &&
+        !eventCreated
+      ) {
 
         await supabase.storage
           .from("eventos")
