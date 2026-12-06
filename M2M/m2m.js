@@ -21,6 +21,13 @@ export async function m2m(app, eventId) {
   try {
     const socioId = obtenerUsuarioLocal();
 
+    etapa = "renderizar estructura HTML";
+    app.innerHTML = `
+      ${visualizacionHTML}
+      ${edicionHTML}
+      ${alternadorHTML}
+    `;
+
     etapa = "consultar evento seleccionado";
     const eventoSeleccionado = await obtenerEvento(socioId, eventId);
 
@@ -33,13 +40,6 @@ export async function m2m(app, eventId) {
     }
 
     const selectedEventId = eventoSeleccionado.id;
-
-    etapa = "renderizar estructura HTML";
-    app.innerHTML = `
-      ${visualizacionHTML}
-      ${edicionHTML}
-      ${alternadorHTML}
-    `;
 
     etapa = "inicializar previsualización de personalización";
     document.querySelectorAll('input[name="colorFondo"]').forEach((selector) => {
