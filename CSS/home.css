@@ -191,3 +191,110 @@ a:focus {
     padding: 12px 11px;
   }
 }
+
+
+/* =========================================================
+   TARJETAS DE EVENTOS Y ACCESOS DE GESTIÓN
+========================================================= */
+
+.events-container {
+  max-width: 900px;
+}
+
+.event-card {
+  padding: 0;
+  overflow: hidden;
+  gap: 0;
+}
+
+.event-card-image {
+  display: block;
+  width: 100%;
+  max-height: 260px;
+  aspect-ratio: 16 / 7;
+  object-fit: cover;
+  background: #e5e7eb;
+}
+
+.event-card-content {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 22px 24px 18px;
+}
+
+.event-card-metadata {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  color: #6b7280;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.event-management-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  padding: 0 24px 22px;
+}
+
+.event-management-button {
+  min-height: 58px;
+  padding: 10px 12px;
+  border: 1px solid rgba(79, 70, 229, 0.16);
+  border-radius: 12px;
+  background: #f1f2ff;
+  color: #4338ca;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.35;
+  cursor: pointer;
+  transition: background 160ms ease, transform 160ms ease;
+}
+
+.event-management-button:hover {
+  background: #e5e7ff;
+  transform: translateY(-1px);
+}
+
+.event-links {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 0 24px 22px;
+}
+
+.event-edit-button {
+  width: calc(100% - 48px);
+  margin: 0 24px 24px;
+}
+
+@media (max-width: 600px) {
+  .event-card-content {
+    padding: 19px 17px 16px;
+  }
+
+  .event-management-grid {
+    grid-template-columns: 1fr;
+    padding: 0 17px 19px;
+  }
+
+  .event-management-button {
+    min-height: 50px;
+  }
+
+  .event-links {
+    padding: 0 17px 19px;
+  }
+
+  .event-edit-button {
+    width: calc(100% - 34px);
+    margin: 0 17px 19px;
+  }
+
+  .event-card-image {
+    aspect-ratio: 16 / 9;
+  }
+}
