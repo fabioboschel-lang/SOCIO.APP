@@ -15,18 +15,31 @@ VISTA DEL EVENTO
 ============================================================
 */
 
-export async function m2m(app) {
+export async function m2m(app, eventId) {
   let etapa = "obtener usuario local";
 
   try {
     const socioId = obtenerUsuarioLocal();
 
+    etapa = "consultar evento seleccionado";
+    const eventoSeleccionado = await obtenerEvento(socioId, eventId);
+
+    if (!eventoSeleccionado) {
+      throw new Error(
+        eventId
+          ? \`No se encontró el evento \${eventId} para este socio.\`
+          : "No se pudo determinar un evento. Seleccioná un evento desde Home."
+      );
+    }
+
+    const selectedEventId = eventoSeleccionado.id;
+
     etapa = "renderizar estructura HTML";
-    app.innerHTML = `
-      ${visualizacionHTML}
-      ${edicionHTML}
-      ${alternadorHTML}
-    `;
+    app.innerHTML = \`
+      \${visualizacionHTML}
+      \${edicionHTML}
+      \${alternadorHTML}
+    \`;
 
     etapa = "inicializar previsualización de personalización";
     document.querySelectorAll('input[name="colorFondo"]').forEach((selector) => {
@@ -59,8 +72,8 @@ export async function m2m(app) {
       const tipografia = document.querySelector('input[name="tipografia"]:checked')?.value;
       const estetica = document.querySelector('input[name="estetica"]:checked')?.value;
 
-      if (!socioId) {
-        alert("No se pudo identificar el socio.");
+      if (!socioId || !selectedEventId) {
+        alert("No se pudo identificar el socio o el evento.");
         return;
       }
 
@@ -89,15 +102,16 @@ export async function m2m(app) {
         const { data, error } = await supabase
           .from("sociostyle")
           .update(actualizaciones)
+          .eq("eventid", selectedEventId)
           .eq("socioid", socioId)
-          .select("socioid");
+          .select("eventid, socioid");
 
         if (error) {
           throw error;
         }
 
         if (!data || data.length === 0) {
-          throw new Error("No se encontró una fila de sociostyle para este socio.");
+          throw new Error("No se encontró la configuración del evento seleccionado.");
         }
 
         alert("Personalización guardada correctamente.");
@@ -113,18 +127,18 @@ export async function m2m(app) {
     inicializarAlternador();
 
     etapa = "cargar sociostyle";
-    await cargarSocioStyle();
+    await cargarSocioStyle(selectedEventId, socioId);
 
     etapa = "cargar evento";
-    await cargarEvento(socioId);
+    await cargarEvento(socioId, selectedEventId, eventoSeleccionado);
 
   } catch (error) {
-    console.error(`Error inicializando M2M durante: ${etapa}`, error);
+    console.error(\`Error inicializando M2M durante: \${etapa}\`, error);
     mostrarError();
   }
 }
 
-async function cargarEvento(socioId) {
+async function cargarEvento(socioId, eventId, eventoSeleccionado) {
   let etapa = "obtener referencias del HTML";
 
   try {
@@ -135,24 +149,16 @@ async function cargarEvento(socioId) {
       throw new Error("No se encontraron los elementos eventoLoading o eventoContainer.");
     }
 
-    etapa = "consultar evento en Supabase";
-    const evento = await obtenerEvento(socioId);
-
-    if (!evento) {
-      throw new Error(`No se recibió un evento para el socioId: ${socioId ?? "null"}.`);
-    }
-
     etapa = "consultar tickets en Supabase";
     const tickets = await obtenerTickets(socioId);
 
     etapa = "cargar datos del evento en el HTML";
-    cargarDatos(evento);
+    cargarDatos(eventoSeleccionado);
 
     loading.style.display = "none";
     container.style.display = "block";
-
   } catch (error) {
-    console.error(`Error cargando evento durante: ${etapa}`, error);
+    console.error(\`Error cargando evento durante: \${etapa}\`, { socioId, eventId, error });
     throw error;
   }
 }
