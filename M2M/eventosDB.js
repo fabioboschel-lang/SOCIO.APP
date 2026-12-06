@@ -4,14 +4,14 @@ export async function obtenerEvento(socioId, eventId) {
   try {
     let consulta = supabase
       .from("Eventos")
-      .select(\`
+      .select(`
         id,
         nombre,
         imagen,
         descripcion,
         fecha,
         "ID usuario"
-      \`)
+      `)
       .eq("ID usuario", socioId);
 
     if (eventId) {
