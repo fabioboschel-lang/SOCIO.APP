@@ -210,6 +210,17 @@ export async function GestionTickets(app, eventId, navigate) {
       });
     }
 
+    const nombresVistos = new Set();
+    for (let index = 0; index < payload.length; index++) {
+      const nombreNormalizado = payload[index].nombre.trim().toLocaleLowerCase("es");
+      if (nombresVistos.has(nombreNormalizado)) {
+        showError(`Ya creaste una entrada llamada ${payload[index].nombre.toUpperCase()}.`);
+        cards[index].querySelector(".create-ticket-name").focus();
+        return;
+      }
+      nombresVistos.add(nombreNormalizado);
+    }
+
     saveButton.disabled = true;
     saveButton.textContent = "Guardando...";
 
