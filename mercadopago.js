@@ -15,53 +15,109 @@ export function MercadoPago(app) {
 
     <div class="mercadopago-view">
 
-      <h1 class="mercadopago-title">
-        Conectá tu cuenta de Mercado Pago
-      </h1>
+      <header class="mercadopago-header">
+        <span class="mercadopago-eyebrow">CONFIGURACIÓN DE COBROS</span>
+
+        <h1 class="mercadopago-title">
+          Tus formas de recibir dinero
+        </h1>
+
+        <p class="mercadopago-intro">
+          Elegí cómo querés que tus clientes paguen las entradas de tus eventos.
+          Podés conectar más de un método.
+        </p>
+      </header>
 
       <div class="mercadopago-options">
 
         <section class="mercadopago-card">
 
-          <h2 class="mercadopago-card-title">
-            Mercado Pago Checkout Pro
-          </h2>
+          <div class="mercadopago-card-heading">
+            <div class="mercadopago-brand-mark" aria-hidden="true">MP</div>
+
+            <div class="mercadopago-card-heading-text">
+              <span class="mercadopago-card-kicker">MERCADO PAGO</span>
+              <h2 class="mercadopago-card-title">A través de la app de Mercado Pago</h2>
+            </div>
+
+            <span class="mercadopago-method-tag">Checkout Pro</span>
+          </div>
 
           <p class="mercadopago-card-description">
-            Conectá tu cuenta para recibir los pagos de tus eventos mediante Checkout Pro.
+            Tus clientes podrán pagar desde sus cuentas de Mercado Pago
+            y completar la compra en un entorno seguro de la plataforma.
           </p>
+
+          <details class="mercadopago-steps">
+            <summary>¿Cómo se conecta?</summary>
+
+            <ol>
+              <li>Hacé clic en <strong>Agregar método de pago</strong>.</li>
+              <li>Te vamos a redirigir al sitio oficial de Mercado Pago.</li>
+              <li>Iniciá sesión con la cuenta que querés vincular.</li>
+              <li>Revisá y autorizá la conexión con Passflow.</li>
+              <li>Al finalizar, volverás automáticamente a Passflow.</li>
+            </ol>
+          </details>
 
           <button
             id="mercadopagoBtn"
             class="mercadopago-btn"
             type="button"
           >
-            Autorizar Checkout Pro
+            Agregar método de pago
+            <span aria-hidden="true">→</span>
           </button>
 
         </section>
 
         <section class="mercadopago-card">
 
-          <h2 class="mercadopago-card-title">
-            Mercado Pago Checkout API
-          </h2>
+          <div class="mercadopago-card-heading">
+            <div class="mercadopago-brand-mark" aria-hidden="true">MP</div>
+
+            <div class="mercadopago-card-heading-text">
+              <span class="mercadopago-card-kicker">MERCADO PAGO</span>
+              <h2 class="mercadopago-card-title">A través de tarjetas de débito y crédito</h2>
+            </div>
+
+            <span class="mercadopago-method-tag">Checkout API</span>
+          </div>
 
           <p class="mercadopago-card-description">
-            Conectá tu cuenta para habilitar el procesamiento de pagos mediante Checkout API.
+            Tus clientes podrán ingresar los datos de sus tarjetas y pagar
+            directamente durante el proceso de compra en Passflow.
           </p>
+
+          <details class="mercadopago-steps">
+            <summary>¿Cómo se conecta?</summary>
+
+            <ol>
+              <li>Hacé clic en <strong>Agregar método de pago</strong>.</li>
+              <li>Te vamos a redirigir al sitio oficial de Mercado Pago.</li>
+              <li>Iniciá sesión con la cuenta que querés vincular.</li>
+              <li>Revisá y autorizá la conexión con Passflow.</li>
+              <li>Al finalizar, volverás automáticamente a Passflow.</li>
+            </ol>
+          </details>
 
           <button
             id="mercadopagoCheckoutApiBtn"
             class="mercadopago-btn mercadopago-btn-api"
             type="button"
           >
-            Autorizar Checkout API
+            Agregar método de pago
+            <span aria-hidden="true">→</span>
           </button>
 
         </section>
 
       </div>
+
+      <p class="mercadopago-security-note">
+        <span aria-hidden="true">⌑</span>
+        La autorización se realiza en el sitio oficial de Mercado Pago.
+      </p>
 
     </div>
 
