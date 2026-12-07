@@ -8,11 +8,16 @@ export function Home(app, eventId, navigate) {
   app.innerHTML = `
     <main class="home-view">
       <header class="home-header">
+        <span class="home-eyebrow">PANEL DE ADMINISTRACIÓN</span>
         <h1 class="home-title">Mis eventos</h1>
-        <p class="home-description">Administrá tus eventos y compartí sus enlaces.</p>
+        <p class="home-description">Administrá tus eventos, gestioná sus detalles y compartí sus enlaces.</p>
       </header>
+
       <div id="eventsContainer" class="events-container">
-        <p id="eventsStatus" class="events-status">Cargando eventos...</p>
+        <p id="eventsStatus" class="events-status">
+          <span class="events-status-indicator" aria-hidden="true"></span>
+          Cargando tus eventos...
+        </p>
       </div>
     </main>
   `;
@@ -105,9 +110,11 @@ async function cargarHome(app, navigate) {
     metadata.className = "event-card-metadata";
 
     const date = document.createElement("p");
+    date.className = "event-card-date";
     date.textContent = formatEventDate(evento.fecha);
 
     const location = document.createElement("p");
+    location.className = "event-card-location";
     location.textContent = evento.ubicacion || "Ubicación sin definir";
 
     metadata.append(date, location);
@@ -143,16 +150,32 @@ async function cargarHome(app, navigate) {
     const links = document.createElement("div");
     links.className = "event-links";
 
+    const linksHeader = document.createElement("div");
+    linksHeader.className = "event-links-header";
+
+    const linksTitle = document.createElement("h3");
+    linksTitle.className = "event-links-title";
+    linksTitle.textContent = "Compartir evento";
+
+    const linksSubtitle = document.createElement("p");
+    linksSubtitle.className = "event-links-subtitle";
+    linksSubtitle.textContent = "Accesos directos para tus clientes y tu equipo.";
+
+    linksHeader.append(linksTitle, linksSubtitle);
+
+    const linksGrid = document.createElement("div");
+    linksGrid.className = "event-links-grid";
+
     const purchaseSection = document.createElement("div");
     purchaseSection.className = "event-link-section";
 
-    const purchaseLabel = document.createElement("h3");
+    const purchaseLabel = document.createElement("h4");
     purchaseLabel.className = "event-link-heading";
     purchaseLabel.textContent = "Página de venta";
 
     const purchaseDescription = document.createElement("p");
     purchaseDescription.className = "event-link-description";
-    purchaseDescription.textContent = "Mostrá este enlace a tus clientes para vender entradas.";
+    purchaseDescription.textContent = "Compartí este enlace con tus clientes para vender entradas.";
 
     const purchaseLink = document.createElement("a");
     purchaseLink.className = "event-link";
@@ -166,7 +189,7 @@ async function cargarHome(app, navigate) {
     const scanSection = document.createElement("div");
     scanSection.className = "event-link-section";
 
-    const scanLabel = document.createElement("h3");
+    const scanLabel = document.createElement("h4");
     scanLabel.className = "event-link-heading";
     scanLabel.textContent = "Enlace de escaneo";
 
@@ -182,7 +205,8 @@ async function cargarHome(app, navigate) {
     scanLink.rel = "noopener noreferrer";
 
     scanSection.append(scanLabel, scanDescription, scanLink);
-    links.append(purchaseSection, scanSection);
+    linksGrid.append(purchaseSection, scanSection);
+    links.append(linksHeader, linksGrid);
 
     const editButton = document.createElement("button");
     editButton.type = "button";
