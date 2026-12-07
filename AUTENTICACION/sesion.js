@@ -85,7 +85,7 @@ export function Sesion(app) {
           id="googleBtn"
           class="google-btn"
         >
-          Empezar
+          Empezar gratis
         </button>
 
       </div>
