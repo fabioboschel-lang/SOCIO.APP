@@ -22,30 +22,6 @@ export function Sesion(app) {
           <div class="session-benefit">
             <img
               class="benefit-icon"
-              src="../IMAGENES/Personalizar.png"
-              alt=""
-            >
-
-            <span>
-              Creá y personalizá tu propio sitio web
-            </span>
-          </div>
-
-          <div class="session-benefit">
-            <img
-              class="benefit-icon"
-              src="../IMAGENES/Carrito.png"
-              alt=""
-            >
-
-            <span>
-              Ofrecé una experiencia de compra rápida y simple
-            </span>
-          </div>
-
-          <div class="session-benefit">
-            <img
-              class="benefit-icon"
               src="../IMAGENES/Qrlogo.png"
               alt=""
             >
@@ -70,12 +46,36 @@ export function Sesion(app) {
           <div class="session-benefit">
             <img
               class="benefit-icon"
+              src="../IMAGENES/Carrito.png"
+              alt=""
+            >
+
+            <span>
+              Ofrecé una experiencia de compra rápida y simple
+            </span>
+          </div>
+
+          <div class="session-benefit">
+            <img
+              class="benefit-icon"
               src="../IMAGENES/Escanlogo.png"
               alt=""
             >
 
             <span>
               Delegá el escaneo de entradas a tu equipo
+            </span>
+          </div>
+
+          <div class="session-benefit">
+            <img
+              class="benefit-icon"
+              src="../IMAGENES/Personalizar.png"
+              alt=""
+            >
+
+            <span>
+              Creá y personalizá tu propio sitio web
             </span>
           </div>
 
