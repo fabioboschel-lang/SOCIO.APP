@@ -2,16 +2,18 @@ export const fechahtml = `
 
   <div class="create-field">
 
-    <label>¿Cuándo se realiza?</label>
+    <label id="create-fecha-label">¿Cuándo se realiza?</label>
 
-    <p class="create-field-hint">
-      Elegí la fecha y hora del evento.
+    <p id="create-fecha-hint" class="create-field-hint">
+      Deslizá cada columna hacia arriba o abajo para cambiar la hora, el día y el mes.
     </p>
 
     <div
       id="create-fecha-picker"
       class="create-fecha-picker"
-      aria-label="Selector de fecha y hora"
+      role="group"
+      aria-labelledby="create-fecha-label"
+      aria-describedby="create-fecha-hint"
     >
 
       <div
@@ -23,7 +25,7 @@ export const fechahtml = `
           class="create-fecha-display"
           tabindex="0"
           role="button"
-          aria-label="Hora"
+          aria-label="Hora. Usá las flechas arriba y abajo para cambiarla"
         ></div>
       </div>
 
@@ -36,7 +38,7 @@ export const fechahtml = `
           class="create-fecha-display"
           tabindex="0"
           role="button"
-          aria-label="Día"
+          aria-label="Día. Usá las flechas arriba y abajo para cambiarlo"
         ></div>
       </div>
 
@@ -49,7 +51,7 @@ export const fechahtml = `
           class="create-fecha-display"
           tabindex="0"
           role="button"
-          aria-label="Mes"
+          aria-label="Mes. Usá las flechas arriba y abajo para cambiarlo"
         ></div>
       </div>
 
