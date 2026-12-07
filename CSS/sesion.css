@@ -1,468 +1,284 @@
 html,
 body {
-
   margin: 0;
   padding: 0;
-
   width: 100%;
   min-height: 100%;
-
-  font-family:
-    Arial,
-    Helvetica,
-    sans-serif;
-
-  background: #08090f;
-
+  font-family: Arial, Helvetica, sans-serif;
+  background: #080b18;
 }
-
 
 /* PANTALLA */
-
 .session-view {
-  position : relative;
-
+  position: relative;
+  isolation: isolate;
   width: 100%;
-
   min-height: 100vh;
   min-height: 100dvh;
-
   display: flex;
-
   justify-content: center;
   align-items: center;
-
   box-sizing: border-box;
-
   padding: 30px;
-
   overflow: hidden;
-
   background:
-
-    radial-gradient(
-      circle at 15% 20%,
-      rgba(91, 76, 255, 0.35),
-      transparent 32%
-    ),
-
-    radial-gradient(
-      circle at 85% 75%,
-      rgba(0, 194, 255, 0.22),
-      transparent 30%
-    ),
-
-    radial-gradient(
-      circle at 50% 50%,
-      rgba(255, 255, 255, 0.035),
-      transparent 55%
-    ),
-
-    linear-gradient(
-      135deg,
-      #08090f,
-      #101225 55%,
-      #08090f
-    );
-
+    radial-gradient(ellipse at 12% 18%, rgba(112, 71, 255, 0.22), transparent 42%),
+    radial-gradient(ellipse at 88% 78%, rgba(66, 107, 255, 0.18), transparent 40%),
+    linear-gradient(135deg, #080b18 0%, #10152b 52%, #080b18 100%);
 }
 
+.session-view::before,
+.session-view::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: 50%;
+  filter: blur(75px);
+  opacity: 0.55;
+  will-change: transform, opacity;
+}
+
+.session-view::before {
+  width: min(62vw, 720px);
+  aspect-ratio: 1;
+  top: -28%;
+  left: -18%;
+  background: radial-gradient(circle, rgba(112, 71, 255, 0.42), transparent 68%);
+  animation: session-glow-violet 12s ease-in-out infinite alternate;
+}
+
+.session-view::after {
+  width: min(58vw, 680px);
+  aspect-ratio: 1;
+  right: -20%;
+  bottom: -32%;
+  background: radial-gradient(circle, rgba(66, 107, 255, 0.36), transparent 68%);
+  animation: session-glow-blue 15s ease-in-out infinite alternate;
+}
+
+@keyframes session-glow-violet {
+  from { transform: translate3d(0, 0, 0) scale(0.94); opacity: 0.42; }
+  to { transform: translate3d(8%, 10%, 0) scale(1.08); opacity: 0.68; }
+}
+
+@keyframes session-glow-blue {
+  from { transform: translate3d(0, 0, 0) scale(1.04); opacity: 0.38; }
+  to { transform: translate3d(-9%, -8%, 0) scale(0.92); opacity: 0.62; }
+}
 
 /* CONTENIDO */
-
 .session-content {
-
+  position: relative;
+  z-index: 1;
   width: 100%;
-
   max-width: 720px;
-
   min-height: 90vh;
-
   display: flex;
-
   flex-direction: column;
-
   align-items: stretch;
-
   text-align: left;
-
 }
-
 
 /* MARCA */
-
 .session-brand {
-
   display: flex;
-
   align-items: center;
-
   gap: 12px;
-
   margin-bottom: 70px;
-
   color: #ffffff;
-
   font-size: 30px;
-
   font-weight: 800;
-
   letter-spacing: 1px;
-
-  opacity: 0.95;
-
+  opacity: 0.98;
   text-align: left;
-
+  text-shadow: 0 0 28px rgba(165, 139, 255, 0.18);
 }
-
 
 /* LOGO PASSFLOW */
-
 .session-logo {
   position: absolute;
-
   top: 30px;
   right: 30px;
-
   width: 100px;
   height: 100px;
-
   object-fit: contain;
 }
-
-
 
 /* DESCRIPCION */
-
 .session-description {
-
   margin-top: -30px;
-
   margin-bottom: 55px;
-
-  color: rgba(
-    255,
-    255,
-    255,
-    0.62
-  );
-
+  color: rgba(232, 235, 255, 0.72);
   font-size: 20px;
-
   font-weight: 500;
-
   line-height: 1.4;
-
   text-align: left;
-
 }
-
 
 /* BENEFICIOS */
-
 .session-benefits {
-
   width: 100%;
-
   display: flex;
-
   flex-direction: column;
-
   gap: 28px;
-
   margin: 0;
-
-  color: rgba(
-    255,
-    255,
-    255,
-    0.78
-  );
-
+  color: rgba(247, 248, 255, 0.9);
   font-size: 30px;
-
   line-height: 1.35;
-
   text-align: left;
-
 }
-
 
 /* BENEFICIO */
-
 .session-benefit {
-
   display: flex;
-
   align-items: center;
-
   gap: 24px;
-
 }
-
 
 /* IMAGEN DEL BENEFICIO */
-
 .benefit-icon {
-
   width: 56px;
-
   height: 56px;
-
   flex: 0 0 56px;
-
   object-fit: contain;
-
+  filter: drop-shadow(0 0 12px rgba(145, 125, 255, 0.12));
 }
-
 
 /* INTEGRACION VISUAL DEL ICONO DE MERCADO PAGO */
-
 .benefit-icon[src*="LogoMP.png"] {
-
   mix-blend-mode: darken;
-
 }
-
 
 /* BOTON */
-
 .google-btn {
-
   width: 100%;
-
   max-width: 420px;
-
   height: 70px;
-
   margin-top: auto;
-
   align-self: center;
-
   display: flex;
-
   align-items: center;
-
   justify-content: center;
-
-  border: 1px solid
-    rgba(
-      255,
-      255,
-      255,
-      0.14
-    );
-
+  border: 1px solid rgba(202, 190, 255, 0.34);
   border-radius: 18px;
-
-  background:
-    rgba(
-      255,
-      255,
-      255,
-      0.96
-    );
-
-  color: #161616;
-
+  background: linear-gradient(110deg, #7047ff 0%, #565cff 48%, #426bff 100%);
+  background-size: 200% 200%;
+  color: #ffffff;
   font-size: 20px;
-
   font-weight: 700;
-
   cursor: pointer;
-
   box-shadow:
-
-    0 20px 45px
-    rgba(
-      0,
-      0,
-      0,
-      0.28
-    ),
-
-    0 5px 15px
-    rgba(
-      0,
-      0,
-      0,
-      0.16
-    );
-
-  transition:
-    transform 0.18s ease,
-    box-shadow 0.18s ease,
-    background 0.18s ease;
-
-  -webkit-tap-highlight-color:
-    transparent;
-
+    0 16px 42px rgba(30, 24, 91, 0.34),
+    0 0 28px rgba(112, 71, 255, 0.24),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  animation: session-button-gradient 5s ease-in-out infinite;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, filter 0.18s ease;
+  -webkit-tap-highlight-color: transparent;
   -webkit-appearance: none;
-
   appearance: none;
-
 }
 
+@keyframes session-button-gradient {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
 
 /* HOVER */
-
-.google-btn:hover {
-
-  transform:
-    translateY(-3px);
-
-  background: #ffffff;
-
+.google-btn:hover:not(:disabled) {
+  transform: translateY(-3px);
+  filter: brightness(1.08);
   box-shadow:
-
-    0 25px 55px
-    rgba(
-      0,
-      0,
-      0,
-      0.34
-    ),
-
-    0 8px 20px
-    rgba(
-      0,
-      0,
-      0,
-      0.18
-    );
-
+    0 20px 48px rgba(30, 24, 91, 0.42),
+    0 0 36px rgba(112, 71, 255, 0.34),
+    inset 0 1px 0 rgba(255, 255, 255, 0.24);
 }
-
 
 /* CLICK */
-
-.google-btn:active {
-
-  transform:
-    translateY(1px)
-    scale(0.98);
-
-  box-shadow:
-
-    0 10px 25px
-    rgba(
-      0,
-      0,
-      0,
-      0.25
-    );
-
+.google-btn:active:not(:disabled) {
+  transform: translateY(1px) scale(0.985);
+  filter: brightness(0.96);
+  box-shadow: 0 9px 24px rgba(30, 24, 91, 0.3);
 }
 
+.google-btn:disabled {
+  cursor: wait;
+  filter: saturate(0.82);
+  opacity: 0.82;
+}
 
 /* OUTLINE */
-
 .google-btn:focus {
-
   outline: none;
-
 }
-
 
 /* TECLADO */
-
 .google-btn:focus-visible {
-
-  outline:
-    3px solid
-    rgba(
-      120,
-      110,
-      255,
-      0.6
-    );
-
+  outline: 3px solid rgba(197, 183, 255, 0.9);
   outline-offset: 4px;
-
 }
-
 
 /* MOBILE */
-
 @media (max-width: 480px) {
-
   .session-view {
-
     padding: 24px;
-
   }
-
 
   .session-content {
-
-    min-height: calc(
-      100dvh - 48px
-    );
-
+    min-height: calc(100dvh - 48px);
   }
-
 
   .session-brand {
+    margin-bottom: 55px;
+    font-size: 27px;
+    gap: 10px;
+  }
 
-  margin-bottom: 55px;
-
-  font-size: 27px;
-
-  gap: 10px;
-
-}
-
-
-.session-logo {
-
-  width: 36px;
-
-  height: 36px;
-
-  flex-basis: 36px;
-
-}
-
+  .session-logo {
+    width: 36px;
+    height: 36px;
+    flex-basis: 36px;
+  }
 
   .session-benefits {
-
     font-size: 22px;
-
     gap: 22px;
-
     line-height: 1.35;
-
   }
-
 
   .session-benefit {
-
     gap: 16px;
-
   }
-
 
   .benefit-icon {
-
     width: 48px;
-
     height: 48px;
-
     flex-basis: 48px;
-
   }
-
 
   .google-btn {
-
     max-width: none;
-
     height: 64px;
-
     margin-top: auto;
-
     font-size: 18px;
-
   }
 
+  .session-view::before,
+  .session-view::after {
+    filter: blur(58px);
+  }
+}
+
+/* ACCESIBILIDAD */
+@media (prefers-reduced-motion: reduce) {
+  .session-view::before,
+  .session-view::after,
+  .google-btn {
+    animation: none;
+  }
+
+  .google-btn {
+    background-position: 50% 50%;
+    transition: none;
+  }
 }
