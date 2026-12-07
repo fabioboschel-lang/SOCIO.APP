@@ -262,6 +262,7 @@ body {
     max-width: none;
     height: 64px;
     margin-top: auto;
+    margin-bottom: 8px;
     font-size: 20px;
   }
 
