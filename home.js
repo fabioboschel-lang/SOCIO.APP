@@ -184,7 +184,21 @@ async function cargarHome(app, navigate) {
     purchaseLink.target = "_blank";
     purchaseLink.rel = "noopener noreferrer";
 
-    purchaseSection.append(purchaseLabel, purchaseDescription, purchaseLink);
+    const purchaseCopyButton = document.createElement("button");
+    purchaseCopyButton.type = "button";
+    purchaseCopyButton.className = "event-copy-button";
+    purchaseCopyButton.textContent = "Copiar enlace";
+    purchaseCopyButton.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(purchaseLink.href);
+        purchaseCopyButton.textContent = "¡Copiado!";
+      } catch (error) {
+        console.error("Error copiando el enlace de venta:", error);
+        purchaseCopyButton.textContent = "No se pudo copiar";
+      }
+    });
+
+    purchaseSection.append(purchaseLabel, purchaseDescription, purchaseLink, purchaseCopyButton);
 
     const scanSection = document.createElement("div");
     scanSection.className = "event-link-section";
@@ -204,7 +218,21 @@ async function cargarHome(app, navigate) {
     scanLink.target = "_blank";
     scanLink.rel = "noopener noreferrer";
 
-    scanSection.append(scanLabel, scanDescription, scanLink);
+    const scanCopyButton = document.createElement("button");
+    scanCopyButton.type = "button";
+    scanCopyButton.className = "event-copy-button";
+    scanCopyButton.textContent = "Copiar enlace";
+    scanCopyButton.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(scanLink.href);
+        scanCopyButton.textContent = "¡Copiado!";
+      } catch (error) {
+        console.error("Error copiando el enlace de escaneo:", error);
+        scanCopyButton.textContent = "No se pudo copiar";
+      }
+    });
+
+    scanSection.append(scanLabel, scanDescription, scanLink, scanCopyButton);
     linksGrid.append(purchaseSection, scanSection);
     links.append(linksHeader, linksGrid);
 
