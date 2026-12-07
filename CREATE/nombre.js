@@ -11,6 +11,7 @@ export const nombrehtml = `
     <textarea
       id="create-nombre"
       name="nombre"
+      placeholder="Nombre del evento"
       maxlength="100"
       rows="1"
       autocomplete="off"
