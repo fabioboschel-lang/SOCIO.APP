@@ -1,3 +1,5 @@
+@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@700&display=swap');
+
 html,
 body {
   margin: 0;
@@ -136,6 +138,13 @@ body {
   gap: 24px;
 }
 
+/* TIPOGRAFIA DE LOS BENEFICIOS */
+.session-benefit span {
+  font-family: 'Nunito', 'Trebuchet MS', sans-serif;
+  font-weight: 700;
+  text-shadow: 0 2px 12px rgba(135, 99, 255, 0.22);
+}
+
 /* IMAGEN DEL BENEFICIO */
 .benefit-icon {
   width: 56px;
@@ -262,7 +271,7 @@ body {
     max-width: none;
     height: 64px;
     margin-top: auto;
-    margin-bottom: 8px;
+    margin-bottom: 15px;
     font-size: 20px;
   }
 
