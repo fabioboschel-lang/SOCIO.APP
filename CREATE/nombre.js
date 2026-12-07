@@ -2,8 +2,6 @@
 
 export const nombrehtml = `
 
-
-
   <div class="create-field">
 
     <label for="create-nombre">
@@ -13,15 +11,16 @@ export const nombrehtml = `
     <textarea
       id="create-nombre"
       name="nombre"
-      placeholder="Nombre del evento"
+      placeholder="Ej. Noche de sábado"
       maxlength="100"
       rows="1"
       autocomplete="off"
+      autocapitalize="sentences"
+      spellcheck="true"
+      aria-label="Nombre del evento"
       required
     ></textarea>
 
   </div>
-
-
 
 `;
