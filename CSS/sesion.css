@@ -216,6 +216,15 @@ body {
 }
 
 
+/* INTEGRACION VISUAL DEL ICONO DE MERCADO PAGO */
+
+.benefit-icon[src*="LogoMP.png"] {
+
+  mix-blend-mode: darken;
+
+}
+
+
 /* BOTON */
 
 .google-btn {
@@ -419,7 +428,7 @@ body {
 
     font-size: 22px;
 
-    gap: 25px;
+    gap: 22px;
 
     line-height: 1.35;
 
@@ -428,7 +437,7 @@ body {
 
   .session-benefit {
 
-    gap: 18px;
+    gap: 16px;
 
   }
 
