@@ -22,7 +22,7 @@
   min-height: 100dvh;
   box-sizing: border-box;
   overflow-x: clip;
-  padding: 28px 20px calc(190px + env(safe-area-inset-bottom));
+  padding: calc(78px + env(safe-area-inset-top)) 20px calc(190px + env(safe-area-inset-bottom));
   background: var(--create-bg);
   color: var(--create-text);
   font-family: inherit;
@@ -389,7 +389,7 @@
 
 @media (max-width: 600px) {
   .create-view {
-    padding: 22px 18px calc(190px + env(safe-area-inset-bottom));
+    padding: calc(72px + env(safe-area-inset-top)) 18px calc(190px + env(safe-area-inset-bottom));
   }
 
   .create-header {
