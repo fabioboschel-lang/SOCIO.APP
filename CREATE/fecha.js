@@ -5,7 +5,7 @@ export const fechahtml = `
     <label id="create-fecha-label">¿Cuándo se realiza?</label>
 
     <p id="create-fecha-hint" class="create-field-hint">
-      Deslizá cada columna hacia arriba o abajo para cambiar la hora, el día y el mes.
+      Deslizá hacia arriba o abajo cada columna para elegir el valor.
     </p>
 
     <div
@@ -16,10 +16,8 @@ export const fechahtml = `
       aria-describedby="create-fecha-hint"
     >
 
-      <div
-        class="create-fecha-column"
-        data-type="hour"
-      >
+      <div class="create-fecha-column" data-type="hour">
+        <span id="create-fecha-hour-prev" class="create-fecha-neighbor" aria-hidden="true"></span>
         <div
           id="create-fecha-hour"
           class="create-fecha-display"
@@ -27,12 +25,11 @@ export const fechahtml = `
           role="button"
           aria-label="Hora. Usá las flechas arriba y abajo para cambiarla"
         ></div>
+        <span id="create-fecha-hour-next" class="create-fecha-neighbor" aria-hidden="true"></span>
       </div>
 
-      <div
-        class="create-fecha-column"
-        data-type="day"
-      >
+      <div class="create-fecha-column" data-type="day">
+        <span id="create-fecha-day-prev" class="create-fecha-neighbor" aria-hidden="true"></span>
         <div
           id="create-fecha-day"
           class="create-fecha-display"
@@ -40,12 +37,11 @@ export const fechahtml = `
           role="button"
           aria-label="Día. Usá las flechas arriba y abajo para cambiarlo"
         ></div>
+        <span id="create-fecha-day-next" class="create-fecha-neighbor" aria-hidden="true"></span>
       </div>
 
-      <div
-        class="create-fecha-column"
-        data-type="month"
-      >
+      <div class="create-fecha-column" data-type="month">
+        <span id="create-fecha-month-prev" class="create-fecha-neighbor" aria-hidden="true"></span>
         <div
           id="create-fecha-month"
           class="create-fecha-display"
@@ -53,12 +49,20 @@ export const fechahtml = `
           role="button"
           aria-label="Mes. Usá las flechas arriba y abajo para cambiarlo"
         ></div>
+        <span id="create-fecha-month-next" class="create-fecha-neighbor" aria-hidden="true"></span>
       </div>
 
     </div>
 
-  </div>
+    <div class="create-fecha-units" aria-hidden="true">
+      <span>HORA</span>
+      <span>DÍA</span>
+      <span>MES</span>
+    </div>
 
+    <p id="create-fecha-year" class="create-fecha-year" aria-live="polite"></p>
+
+  </div>
 
 `;
 
@@ -81,708 +85,339 @@ const MONTH_NAMES = [
 
 export function initFecha() {
 
-  const picker =
-    document.querySelector(
-      "#create-fecha-picker"
-    );
+  const picker = document.querySelector("#create-fecha-picker");
+  const hourDisplay = document.querySelector("#create-fecha-hour");
+  const dayDisplay = document.querySelector("#create-fecha-day");
+  const monthDisplay = document.querySelector("#create-fecha-month");
+  const yearDisplay = document.querySelector("#create-fecha-year");
 
-  const hourDisplay =
-    document.querySelector(
-      "#create-fecha-hour"
-    );
-
-  const dayDisplay =
-    document.querySelector(
-      "#create-fecha-day"
-    );
-
-  const monthDisplay =
-    document.querySelector(
-      "#create-fecha-month"
-    );
-
+  const hourPrev = document.querySelector("#create-fecha-hour-prev");
+  const hourNext = document.querySelector("#create-fecha-hour-next");
+  const dayPrev = document.querySelector("#create-fecha-day-prev");
+  const dayNext = document.querySelector("#create-fecha-day-next");
+  const monthPrev = document.querySelector("#create-fecha-month-prev");
+  const monthNext = document.querySelector("#create-fecha-month-next");
 
   if (
     !picker ||
     !hourDisplay ||
     !dayDisplay ||
-    !monthDisplay
+    !monthDisplay ||
+    !yearDisplay ||
+    !hourPrev ||
+    !hourNext ||
+    !dayPrev ||
+    !dayNext ||
+    !monthPrev ||
+    !monthNext
   ) {
     return;
   }
 
-
-  if (
-    picker.dataset.initialized ===
-    "true"
-  ) {
+  if (picker.dataset.initialized === "true") {
     return;
   }
 
-
-  picker.dataset.initialized =
-    "true";
+  picker.dataset.initialized = "true";
 
 
-  /* ========================================
-     FECHA ACTUAL
-  ======================================== */
+  /* FECHA ACTUAL Y HORA INICIAL */
 
-  const now =
-    new Date();
+  const now = new Date();
+  const currentYear = now.getFullYear();
+  const currentMonth = now.getMonth();
+  const currentDay = now.getDate();
 
-  const currentYear =
-    now.getFullYear();
+  const roundedDate = new Date(now);
+  roundedDate.setSeconds(0, 0);
+  roundedDate.setMinutes(
+    Math.ceil(roundedDate.getMinutes() / 30) * 30
+  );
 
-  const currentMonth =
-    now.getMonth();
-
-  const currentDay =
-    now.getDate();
-
-
-  /* ========================================
-     HORA INICIAL
-  ======================================== */
-
-  let initialHour =
-    now.getHours();
-
-  let initialMinute =
-    now.getMinutes();
+  let selectedHour = roundedDate.getHours();
+  let selectedMinute = roundedDate.getMinutes();
+  let selectedDay = roundedDate.getDate();
+  let selectedMonth = roundedDate.getMonth();
+  let selectedYear = roundedDate.getFullYear();
 
 
-  let roundedMinutes =
-    Math.ceil(
-      initialMinute / 30
-    ) * 30;
+  /* UTILIDADES DE FECHA */
 
-
-  if (
-    roundedMinutes === 60
-  ) {
-
-    initialHour += 1;
-
-    roundedMinutes = 0;
+  function daysInMonth(year, month) {
+    return new Date(year, month + 1, 0).getDate();
   }
 
-
-  let initialDay =
-    currentDay;
-
-  let initialMonth =
-    currentMonth;
-
-  let initialYear =
-    currentYear;
-
-
-  if (
-    initialHour >= 24
-  ) {
-
-    initialHour = 0;
-
-
-    const nextDay =
-      new Date(
-        currentYear,
-        currentMonth,
-        currentDay + 1
-      );
-
-
-    if (
-      nextDay.getFullYear() !==
-      currentYear
-    ) {
-
-      initialDay = 31;
-      initialMonth = 11;
-      initialYear = currentYear;
-
-      initialHour = 23;
-      roundedMinutes = 30;
-
-    } else {
-
-      initialDay =
-        nextDay.getDate();
-
-      initialMonth =
-        nextDay.getMonth();
-    }
-  }
-
-
-  /* ========================================
-     ESTADO
-  ======================================== */
-
-  let selectedHour =
-    initialHour;
-
-  let selectedMinute =
-    roundedMinutes;
-
-  let selectedDay =
-    initialDay;
-
-  let selectedMonth =
-    initialMonth;
-
-  let selectedYear =
-    initialYear;
-
-
-  /* ========================================
-     UTILIDADES
-  ======================================== */
-
-  function daysInMonth(
-    year,
-    month
-  ) {
-
-    return new Date(
-      year,
-      month + 1,
-      0
-    ).getDate();
-  }
-
-
-  function getMinimumDay(
-    month
-  ) {
-
-    if (
-      month === currentMonth
-    ) {
+  function getMinimumDay(month, year) {
+    if (year === currentYear && month === currentMonth) {
       return currentDay;
     }
 
     return 1;
   }
 
-
   function clampDay() {
+    const minimumDay = getMinimumDay(selectedMonth, selectedYear);
+    const maximumDay = daysInMonth(selectedYear, selectedMonth);
 
-    const minimumDay =
-      getMinimumDay(
-        selectedMonth
-      );
+    selectedDay = Math.max(
+      minimumDay,
+      Math.min(selectedDay, maximumDay)
+    );
+  }
 
+  function formatHour(hour, minute) {
+    return `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
+  }
 
-    const maximumDay =
-      daysInMonth(
-        selectedYear,
-        selectedMonth
-      );
+  function getHourValue(offset) {
+    const totalMinutes =
+      (selectedHour * 60 + selectedMinute + offset * 30 + 1440) % 1440;
 
+    return formatHour(
+      Math.floor(totalMinutes / 60),
+      totalMinutes % 60
+    );
+  }
 
-    selectedDay =
-      Math.max(
-        minimumDay,
-        Math.min(
-          selectedDay,
-          maximumDay
-        )
-      );
+  function getDayValue(offset) {
+    const minimumDay = getMinimumDay(selectedMonth, selectedYear);
+    const maximumDay = daysInMonth(selectedYear, selectedMonth);
+    let value = selectedDay + offset;
+
+    if (value > maximumDay) value = minimumDay;
+    if (value < minimumDay) value = maximumDay;
+
+    return String(value);
+  }
+
+  function getMonthValue(offset) {
+    let month = selectedMonth + offset;
+
+    if (month < 0) month = 11;
+    if (month > 11) month = 0;
+
+    return MONTH_NAMES[month];
   }
 
 
-  /* ========================================
-     GUARDAR VALOR DE FECHA
-  ======================================== */
+  /* GUARDAR FECHA COMPLETA */
 
   function updateFechaValue() {
-
-    const month =
-      String(
-        selectedMonth + 1
-      ).padStart(2, "0");
-
-
-    const day =
-      String(
-        selectedDay
-      ).padStart(2, "0");
-
-
-    const hour =
-      String(
-        selectedHour
-      ).padStart(2, "0");
-
-
-    const minute =
-      String(
-        selectedMinute
-      ).padStart(2, "0");
-
+    const month = String(selectedMonth + 1).padStart(2, "0");
+    const day = String(selectedDay).padStart(2, "0");
+    const hour = String(selectedHour).padStart(2, "0");
+    const minute = String(selectedMinute).padStart(2, "0");
 
     picker.dataset.value =
       `${selectedYear}-${month}-${day}T${hour}:${minute}`;
   }
 
 
-  /* ========================================
-     RENDER
-  ======================================== */
+  /* ANIMACIÓN DEL VALOR SELECCIONADO */
 
-  function renderAll() {
-
-    hourDisplay.textContent =
-      `${String(selectedHour).padStart(2, "0")}:${String(selectedMinute).padStart(2, "0")}`;
-
-
-    dayDisplay.textContent =
-      String(selectedDay);
-
-
-    monthDisplay.textContent =
-      MONTH_NAMES[selectedMonth];
-
-
-    hourDisplay.setAttribute(
-      "aria-valuetext",
-      hourDisplay.textContent
+  function animateChange(element, direction) {
+    element.classList.remove("is-changing-next", "is-changing-prev");
+    void element.offsetWidth;
+    element.classList.add(
+      direction > 0 ? "is-changing-next" : "is-changing-prev"
     );
 
+    window.setTimeout(() => {
+      element.classList.remove("is-changing-next", "is-changing-prev");
+    }, 180);
+  }
 
-    dayDisplay.setAttribute(
-      "aria-valuetext",
-      dayDisplay.textContent
-    );
 
+  /* ACTUALIZAR LAS TRES RUEDAS */
 
-    monthDisplay.setAttribute(
-      "aria-valuetext",
-      monthDisplay.textContent
-    );
+  function renderAll(changedType = null, direction = 1) {
+    hourDisplay.textContent = formatHour(selectedHour, selectedMinute);
+    hourPrev.textContent = getHourValue(-1);
+    hourNext.textContent = getHourValue(1);
 
+    dayDisplay.textContent = String(selectedDay);
+    dayPrev.textContent = getDayValue(-1);
+    dayNext.textContent = getDayValue(1);
+
+    monthDisplay.textContent = MONTH_NAMES[selectedMonth];
+    monthPrev.textContent = getMonthValue(-1);
+    monthNext.textContent = getMonthValue(1);
+
+    yearDisplay.textContent = `Año ${selectedYear}`;
+
+    hourDisplay.setAttribute("aria-valuetext", hourDisplay.textContent);
+    dayDisplay.setAttribute("aria-valuetext", dayDisplay.textContent);
+    monthDisplay.setAttribute("aria-valuetext", monthDisplay.textContent);
+
+    if (changedType === "hour") animateChange(hourDisplay, direction);
+    if (changedType === "day") animateChange(dayDisplay, direction);
+    if (changedType === "month") animateChange(monthDisplay, direction);
 
     updateFechaValue();
   }
 
 
-  /* ========================================
-     CAMBIAR HORA
-  ======================================== */
+  /* CAMBIAR HORA */
 
-  function changeHour(
-    direction
-  ) {
-
+  function changeHour(direction) {
     let totalMinutes =
-      selectedHour * 60 +
-      selectedMinute;
+      selectedHour * 60 + selectedMinute + direction * 30;
 
+    totalMinutes = (totalMinutes + 1440) % 1440;
 
-    totalMinutes +=
-      direction * 30;
+    selectedHour = Math.floor(totalMinutes / 60);
+    selectedMinute = totalMinutes % 60;
 
-
-    if (
-      totalMinutes < 0
-    ) {
-
-      totalMinutes =
-        23 * 60 + 30;
-    }
-
-
-    if (
-      totalMinutes >
-      23 * 60 + 30
-    ) {
-
-      totalMinutes = 0;
-    }
-
-
-    selectedHour =
-      Math.floor(
-        totalMinutes / 60
-      );
-
-
-    selectedMinute =
-      totalMinutes % 60;
-
-
-    hourDisplay.textContent =
-      `${String(selectedHour).padStart(2, "0")}:${String(selectedMinute).padStart(2, "0")}`;
-
-
-    hourDisplay.setAttribute(
-      "aria-valuetext",
-      hourDisplay.textContent
-    );
-
-
-    updateFechaValue();
+    renderAll("hour", direction);
   }
 
 
-  /* ========================================
-     CAMBIAR DÍA
-  ======================================== */
+  /* CAMBIAR DÍA */
 
-  function changeDay(
-    direction
-  ) {
+  function changeDay(direction) {
+    const minimumDay = getMinimumDay(selectedMonth, selectedYear);
+    const maximumDay = daysInMonth(selectedYear, selectedMonth);
 
-    const minimumDay =
-      getMinimumDay(
-        selectedMonth
-      );
+    let nextDay = selectedDay + direction;
 
+    if (nextDay > maximumDay) nextDay = minimumDay;
+    if (nextDay < minimumDay) nextDay = maximumDay;
 
-    const maximumDay =
-      daysInMonth(
-        selectedYear,
-        selectedMonth
-      );
+    selectedDay = nextDay;
 
-
-    let nextDay =
-      selectedDay + direction;
-
-
-    if (
-      nextDay > maximumDay
-    ) {
-
-      nextDay =
-        minimumDay;
-    }
-
-
-    if (
-      nextDay < minimumDay
-    ) {
-
-      nextDay =
-        maximumDay;
-    }
-
-
-    selectedDay =
-      nextDay;
-
-
-    dayDisplay.textContent =
-      String(selectedDay);
-
-
-    dayDisplay.setAttribute(
-      "aria-valuetext",
-      dayDisplay.textContent
-    );
-
-
-    updateFechaValue();
+    renderAll("day", direction);
   }
 
 
-  /* ========================================
-     CAMBIAR MES
-  ======================================== */
+  /* CAMBIAR MES Y AÑO */
 
-  function changeMonth(
-    direction
-  ) {
+  function changeMonth(direction) {
+    let nextMonth = selectedMonth + direction;
+    let nextYear = selectedYear;
 
-    let nextMonth =
-      selectedMonth + direction;
-
-
-    if (
-      nextMonth < currentMonth
-    ) {
-
+    if (nextMonth < 0) {
       nextMonth = 11;
+      nextYear--;
+    } else if (nextMonth > 11) {
+      nextMonth = 0;
+      nextYear++;
     }
-
 
     if (
-      nextMonth > 11
+      nextYear < currentYear ||
+      (nextYear === currentYear && nextMonth < currentMonth)
     ) {
-
-      nextMonth =
-        currentMonth;
+      return;
     }
 
-
-    selectedMonth =
-      nextMonth;
-
+    selectedMonth = nextMonth;
+    selectedYear = nextYear;
 
     clampDay();
-
-
-    monthDisplay.textContent =
-      MONTH_NAMES[
-        selectedMonth
-      ];
-
-
-    dayDisplay.textContent =
-      String(selectedDay);
-
-
-    monthDisplay.setAttribute(
-      "aria-valuetext",
-      monthDisplay.textContent
-    );
-
-
-    dayDisplay.setAttribute(
-      "aria-valuetext",
-      dayDisplay.textContent
-    );
-
-
-    updateFechaValue();
+    renderAll("month", direction);
   }
 
 
-  /* ========================================
-     SWIPE CONTINUO
-  ======================================== */
+  /* DESLIZAMIENTO VERTICAL */
 
-  function setupContinuousSwipe(
-    element,
-    onNext,
-    onPrev
-  ) {
-
-    let startY = 0;
+  function setupContinuousSwipe(element, onNext, onPrev) {
     let lastY = 0;
     let accumulatedDistance = 0;
-
     let pointerActive = false;
 
+    const pixelsPerStep = 24;
 
-    /*
-    Cuántos píxeles hay que desplazar
-    para cambiar un valor.
+    element.addEventListener("pointerdown", event => {
+      pointerActive = true;
+      lastY = event.clientY;
+      accumulatedDistance = 0;
 
-    Un valor más bajo hace que la rueda
-    sea más sensible.
-    */
+      try {
+        element.setPointerCapture(event.pointerId);
+      } catch {}
+    });
 
-    const pixelsPerStep = 10;
+    element.addEventListener("pointermove", event => {
+      if (!pointerActive) return;
 
+      const movement = lastY - event.clientY;
+      lastY = event.clientY;
+      accumulatedDistance += movement;
 
-    element.addEventListener(
-      "pointerdown",
-      (event) => {
-
-        pointerActive = true;
-
-        startY =
-          event.clientY;
-
-        lastY =
-          event.clientY;
-
-        accumulatedDistance =
-          0;
-
-
-        try {
-
-          element.setPointerCapture(
-            event.pointerId
-          );
-
-        } catch {}
+      while (accumulatedDistance >= pixelsPerStep) {
+        onNext();
+        accumulatedDistance -= pixelsPerStep;
       }
-    );
 
+      while (accumulatedDistance <= -pixelsPerStep) {
+        onPrev();
+        accumulatedDistance += pixelsPerStep;
+      }
+    });
 
-    element.addEventListener(
-      "pointermove",
-      (event) => {
+    function stopPointer(event) {
+      pointerActive = false;
+      accumulatedDistance = 0;
 
-        if (
-          !pointerActive
-        ) {
-          return;
+      try {
+        if (event?.pointerId !== undefined && element.hasPointerCapture(event.pointerId)) {
+          element.releasePointerCapture(event.pointerId);
         }
+      } catch {}
+    }
 
-
-        const currentY =
-          event.clientY;
-
-
-        const movement =
-          lastY -
-          currentY;
-
-
-        lastY =
-          currentY;
-
-
-        accumulatedDistance +=
-          movement;
-
-
-        while (
-          accumulatedDistance >=
-          pixelsPerStep
-        ) {
-
-          onNext();
-
-          accumulatedDistance -=
-            pixelsPerStep;
-        }
-
-
-        while (
-          accumulatedDistance <=
-          -pixelsPerStep
-        ) {
-
-          onPrev();
-
-          accumulatedDistance +=
-            pixelsPerStep;
-        }
-      }
-    );
-
-
-    element.addEventListener(
-      "pointerup",
-      (event) => {
-
-        pointerActive =
-          false;
-
-        accumulatedDistance =
-          0;
-
-
-        try {
-
-          element.releasePointerCapture(
-            event.pointerId
-          );
-
-        } catch {}
-      }
-    );
-
-
-    element.addEventListener(
-      "pointercancel",
-      () => {
-
-        pointerActive =
-          false;
-
-        accumulatedDistance =
-          0;
-      }
-    );
+    element.addEventListener("pointerup", stopPointer);
+    element.addEventListener("pointercancel", stopPointer);
+    element.addEventListener("lostpointercapture", () => {
+      pointerActive = false;
+      accumulatedDistance = 0;
+    });
   }
 
-
-  /* ========================================
-     ACTIVAR RUEDA CONTINUA
-  ======================================== */
+  const hourColumn = picker.querySelector('[data-type="hour"]');
+  const dayColumn = picker.querySelector('[data-type="day"]');
+  const monthColumn = picker.querySelector('[data-type="month"]');
 
   setupContinuousSwipe(
-    hourDisplay,
+    hourColumn,
     () => changeHour(1),
     () => changeHour(-1)
   );
 
-
   setupContinuousSwipe(
-    dayDisplay,
+    dayColumn,
     () => changeDay(1),
     () => changeDay(-1)
   );
 
-
   setupContinuousSwipe(
-    monthDisplay,
+    monthColumn,
     () => changeMonth(1),
     () => changeMonth(-1)
   );
 
 
-  /* ========================================
-     TECLADO
-  ======================================== */
+  /* TECLADO */
 
-  function setupKeyboard(
-    element,
-    onNext,
-    onPrev
-  ) {
-
-    element.addEventListener(
-      "keydown",
-      (event) => {
-
-        if (
-          event.key ===
-          "ArrowUp"
-        ) {
-
-          event.preventDefault();
-
-          onNext();
-
-        } else if (
-          event.key ===
-          "ArrowDown"
-        ) {
-
-          event.preventDefault();
-
-          onPrev();
-        }
+  function setupKeyboard(element, onNext, onPrev) {
+    element.addEventListener("keydown", event => {
+      if (event.key === "ArrowUp") {
+        event.preventDefault();
+        onNext();
+      } else if (event.key === "ArrowDown") {
+        event.preventDefault();
+        onPrev();
       }
-    );
+    });
   }
 
-
-  setupKeyboard(
-    hourDisplay,
-    () => changeHour(1),
-    () => changeHour(-1)
-  );
+  setupKeyboard(hourDisplay, () => changeHour(1), () => changeHour(-1));
+  setupKeyboard(dayDisplay, () => changeDay(1), () => changeDay(-1));
+  setupKeyboard(monthDisplay, () => changeMonth(1), () => changeMonth(-1));
 
 
-  setupKeyboard(
-    dayDisplay,
-    () => changeDay(1),
-    () => changeDay(-1)
-  );
-
-
-  setupKeyboard(
-    monthDisplay,
-    () => changeMonth(1),
-    () => changeMonth(-1)
-  );
-
-
-  /* ========================================
-     INICIALIZAR
-  ======================================== */
+  /* INICIALIZAR */
 
   clampDay();
-
   renderAll();
 }
