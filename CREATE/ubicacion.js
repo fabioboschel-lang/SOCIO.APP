@@ -8,11 +8,11 @@ export const ubicacionhtml = `
 
   <div class="create-field">
 
-    <label>
+    <label for="create-ubicacion">
       ¿Dónde se realiza?
     </label>
 
-    <p class="create-field-hint">
+    <p id="create-ubicacion-hint" class="create-field-hint">
       Buscá tu discoteca o ingresá su dirección.
     </p>
 
@@ -22,6 +22,7 @@ export const ubicacionhtml = `
       name="ubicacion"
       placeholder="Ingresá una discoteca o dirección"
       autocomplete="street-address"
+      aria-describedby="create-ubicacion-hint"
     >
 
     <!-- Place ID -->
