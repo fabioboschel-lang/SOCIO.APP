@@ -165,7 +165,7 @@ body {
   background: linear-gradient(110deg, #963fff 0%, #7047ff 42%, #315fff 100%);
   background-size: 240% 240%;
   color: #ffffff;
-  font-size: 24px;
+  font-size: 20px;
   font-weight: 700;
   cursor: pointer;
   box-shadow:
@@ -262,7 +262,7 @@ body {
     max-width: none;
     height: 64px;
     margin-top: auto;
-    font-size: 23px;
+    font-size: 20px;
   }
 
   .session-view::before,
