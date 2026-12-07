@@ -33,10 +33,11 @@ export const imagenhtml = `
       id="create-imagen"
       name="imagen"
       accept="image/*"
+      aria-describedby="create-imagen-hint"
       required
     >
 
-    <small class="create-field-hint">
+    <small id="create-imagen-hint" class="create-field-hint">
       Esta imagen representará tu evento en su página. No hace falta que sea un flyer.
     </small>
 
