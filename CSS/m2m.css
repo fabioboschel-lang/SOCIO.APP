@@ -96,7 +96,7 @@ body {
 
   line-height: 1.15;
 
-  color: #111827;
+  color: var(--event-ink, #111827);
 
   text-align: left;
 }
@@ -119,7 +119,7 @@ body {
 
   line-height: 1.5;
 
-  color: #4b5563;
+  color: var(--event-muted, #4b5563);
 
   text-align: left;
 }
@@ -141,7 +141,7 @@ body {
 
   line-height: 1.4;
 
-  color: #374151;
+  color: var(--event-muted, #374151);
 
   text-align: left;
 }
@@ -164,7 +164,7 @@ body {
 
   font-weight: 800;
 
-  color: #111827;
+  color: var(--event-ink, #111827);
 
   text-align: left;
 }
@@ -207,7 +207,7 @@ body {
 
   text-align: center;
 
-  color: #374151;
+  color: var(--event-muted, #374151);
 }
 
 
@@ -242,3 +242,14 @@ body {
 }
 
 
+
+#m2m-back {
+  position: fixed;
+  z-index: 201;
+  inset: calc(10px + env(safe-area-inset-top)) auto auto calc(10px + env(safe-area-inset-left));
+  margin: 0;
+}
+
+#visualizacionContainer {
+  padding-top: calc(62px + env(safe-area-inset-top));
+}

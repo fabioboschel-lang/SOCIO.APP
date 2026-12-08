@@ -26,7 +26,7 @@ Ejemplo:
 */
 
 
-const cantidadesSeleccionadas = {};
+const cantidadesSeleccionadas = Object.create(null);
 
 
 /*
@@ -39,7 +39,7 @@ OBTENER TICKETS
 
 
 export async function obtenerTickets(eventId) {
-
+  const contenedor = document.getElementById("bdcTickets");
   let tickets;
   let error;
 
@@ -87,6 +87,11 @@ export async function obtenerTickets(eventId) {
   ==========================================================
   */
 
+  if (!contenedor?.isConnected) return tickets;
+
+  for (const tipo of Object.keys(cantidadesSeleccionadas)) delete cantidadesSeleccionadas[tipo];
+  contenedor.replaceChildren();
+
   if (!tickets || tickets.length === 0) {
 
     return tickets;
@@ -101,34 +106,6 @@ export async function obtenerTickets(eventId) {
 
   ==========================================================
   */
-
-  const contenedor =
-    document.getElementById(
-      "bdcTickets"
-    );
-
-
-  if (!contenedor) {
-
-    console.error(
-      "No existe el contenedor bdcTickets."
-    );
-
-    return tickets;
-
-  }
-
-
-  /*
-  ==========================================================
-
-  LIMPIAR CONTENEDOR
-
-  ==========================================================
-  */
-
-  contenedor.innerHTML = "";
-
 
   /*
   ==========================================================

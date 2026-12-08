@@ -8,7 +8,7 @@
 
 #guardarEdicion {
   position: fixed;
-  bottom: 20px;
+  bottom: calc(16px + env(safe-area-inset-bottom));
   left: 50%;
   z-index: 5;
   width: calc(100% - 40px);
@@ -32,7 +32,7 @@
   gap: 24px;
   width: 100%;
   box-sizing: border-box;
-  padding: 24px 16px 100px;
+  padding: calc(72px + env(safe-area-inset-top)) 16px calc(100px + env(safe-area-inset-bottom));
 }
 
 .selector-colores-grupo {
@@ -111,7 +111,7 @@
   flex: 0 0 auto;
   align-items: center;
   justify-content: center;
-  min-height: 42px;
+  min-height: 44px;
   padding: 8px 14px;
   border: 1px solid #9ca3af;
   border-radius: 8px;
@@ -161,7 +161,7 @@
   flex: 0 0 auto;
   align-items: center;
   justify-content: center;
-  min-height: 42px;
+  min-height: 44px;
   padding: 8px 14px;
   border: 1px solid #9ca3af;
   border-radius: 8px;
@@ -188,4 +188,19 @@
 .selector-estetica input:focus-visible + span {
   outline: 2px solid #2563eb;
   outline-offset: 4px;
+}
+
+.m2m-save-status {
+  color: #374151;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.m2m-save-status:empty {
+  display: none;
+}
+
+#guardarEdicion:disabled {
+  opacity: .65;
+  cursor: wait;
 }

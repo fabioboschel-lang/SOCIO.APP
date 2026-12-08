@@ -3,11 +3,11 @@
 .gestion-view {
   max-width: 760px;
   margin: 0 auto;
-  padding-top: 28px;
+  padding: 28px 20px 32px;
 }
 
 .gestion-back {
-  min-height: 42px;
+  min-height: 44px;
   margin-bottom: 24px;
   padding: 0 14px;
   border: 1px solid rgba(255, 255, 255, 0.12);
@@ -19,7 +19,7 @@
 }
 
 .gestion-header {
-  margin-bottom: 28px;
+  margin-bottom: 20px;
 }
 
 .gestion-header h1 {
@@ -37,6 +37,18 @@
 
 .gestion-view .create-ticket-types {
   margin-top: 28px;
+}
+
+.gestion-view .create-ticket-remove {
+  width: 44px;
+  height: 44px;
+}
+
+@media (min-width: 670px) {
+  .gestion-view .create-ticket-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .gestion-form {
@@ -88,6 +100,12 @@
 .gestion-save:disabled {
   opacity: 0.55;
   cursor: wait;
+}
+
+.gestion-back:focus-visible,
+.gestion-save:focus-visible {
+  outline: 2px solid #c4b5fd;
+  outline-offset: 3px;
 }
 
 .gestion-view input[type="datetime-local"] {

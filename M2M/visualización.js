@@ -15,7 +15,7 @@ export const visualizacionHTML = `
     id="eventoLoading"
     class="evento-loading"
   >
-    Cargando X...
+    Cargando evento…
   </div>
 
   <section
@@ -34,7 +34,7 @@ export const visualizacionHTML = `
 
     <div id="eventoFecha" class="evento-data"></div>
 
-    <div id="eventoValor" class="evento-price"></div>
+    <div id="eventoUbicacion" class="evento-data" hidden></div>
 
     ${HTMLbdc}
 

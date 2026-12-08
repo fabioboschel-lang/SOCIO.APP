@@ -4,19 +4,9 @@ export function obtenerUsuarioLocal() {
     "sb-qexgbswdbwlpydolpcll-auth-token";
 
 
-  const storedSession =
-    localStorage.getItem(key);
-
-
-  if (!storedSession) {
-
-    return null;
-
-  }
-
-
   try {
 
+    const storedSession = localStorage.getItem(key);
     const session =
       JSON.parse(storedSession);
 

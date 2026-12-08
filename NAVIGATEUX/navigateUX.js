@@ -18,6 +18,7 @@ export function NavigateUX(app) {
 
   navigation.className =
     "navigate-ux";
+  navigation.setAttribute("aria-label", "Navegación principal");
 
 
   /* =========================

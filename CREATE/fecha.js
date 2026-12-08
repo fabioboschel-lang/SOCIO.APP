@@ -83,7 +83,7 @@ const MONTH_NAMES = [
 ];
 
 
-export function initFecha() {
+export function initFecha(initialValue) {
 
   const picker = document.querySelector("#create-fecha-picker");
   const hourDisplay = document.querySelector("#create-fecha-hour");
@@ -129,16 +129,15 @@ export function initFecha() {
   const currentDay = now.getDate();
 
   const roundedDate = new Date(now);
-  roundedDate.setSeconds(0, 0);
-  roundedDate.setMinutes(
-    Math.ceil(roundedDate.getMinutes() / 30) * 30
-  );
+  roundedDate.setMinutes(Math.floor(now.getMinutes() / 30) * 30 + 30, 0, 0);
+  const draftDate = new Date(initialValue);
+  const initialDate = draftDate > now ? draftDate : roundedDate;
 
-  let selectedHour = roundedDate.getHours();
-  let selectedMinute = roundedDate.getMinutes();
-  let selectedDay = roundedDate.getDate();
-  let selectedMonth = roundedDate.getMonth();
-  let selectedYear = roundedDate.getFullYear();
+  let selectedHour = initialDate.getHours();
+  let selectedMinute = initialDate.getMinutes();
+  let selectedDay = initialDate.getDate();
+  let selectedMonth = initialDate.getMonth();
+  let selectedYear = initialDate.getFullYear();
 
 
   /* UTILIDADES DE FECHA */
@@ -210,6 +209,8 @@ export function initFecha() {
 
     picker.dataset.value =
       `${selectedYear}-${month}-${day}T${hour}:${minute}`;
+
+    picker.dispatchEvent(new Event("change", { bubbles: true }));
   }
 
 

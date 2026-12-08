@@ -4,17 +4,15 @@ import { GestionUbicacion } from "./GESTIONDESITIOS/ubicacion.js";
 import { GestionTickets } from "./GESTIONDESITIOS/tickets.js";
 import { GestionFechas } from "./GESTIONDESITIOS/fechas.js";
 
-export function Home(app, eventId, navigate) {
+export function Home(app, initialEvents, navigate) {
   app.innerHTML = `
     <main class="home-view">
       <header class="home-header">
-        <span class="home-eyebrow">PANEL DE ADMINISTRACIÓN</span>
         <h1 class="home-title">Mis eventos</h1>
-        <p class="home-description">Administrá tus eventos, gestioná sus detalles y compartí sus enlaces.</p>
       </header>
 
       <div id="eventsContainer" class="events-container">
-        <p id="eventsStatus" class="events-status">
+        <p id="eventsStatus" class="events-status" role="status">
           <span class="events-status-indicator" aria-hidden="true"></span>
           Cargando tus eventos...
         </p>
@@ -22,7 +20,7 @@ export function Home(app, eventId, navigate) {
     </main>
   `;
 
-  cargarHome(app, navigate);
+  cargarHome(app, navigate, initialEvents);
   NavigateUX(app);
 }
 
@@ -37,45 +35,45 @@ function formatEventDate(value) {
   });
 }
 
-async function cargarHome(app, navigate) {
-  const eventsContainer = app.querySelector("#eventsContainer");
-  const eventsStatus = app.querySelector("#eventsStatus");
-
-  const storedSession = localStorage.getItem("sb-qexgbswdbwlpydolpcll-auth-token");
-
-  if (!storedSession) {
-    eventsStatus.textContent = "No hay una sesión local.";
-    return;
-  }
-
-  let session;
-
-  try {
-    session = JSON.parse(storedSession);
-  } catch (error) {
-    console.error("Sesión local inválida:", error);
-    eventsStatus.textContent = "Sesión local inválida.";
-    return;
-  }
-
-  const userId = session?.user?.id;
-
-  if (!userId) {
-    eventsStatus.textContent = "No se encontró el ID de usuario.";
-    return;
-  }
-
-  const { data: eventos, error } = await supabase
+export async function obtenerEventos(userId) {
+  const { data, error } = await supabase
     .from("Eventos")
     .select("id, nombre, imagen, fecha, ubicacion")
     .eq("ID usuario", userId)
     .order("id", { ascending: false });
 
-  if (error) {
-    console.error("Error obteniendo eventos:", error);
-    eventsStatus.textContent = "No se pudieron obtener los eventos.";
-    return;
+  if (error) throw error;
+  return data ?? [];
+}
+
+async function cargarHome(app, navigate, initialEvents) {
+  const eventsContainer = app.querySelector("#eventsContainer");
+  const eventsStatus = app.querySelector("#eventsStatus");
+  let eventos = initialEvents;
+
+  if (!Array.isArray(eventos)) {
+    try {
+      const { data, error } = await supabase.auth.getSession();
+      if (error) throw error;
+      const userId = data.session?.user?.id;
+      if (!userId) {
+        if (eventsContainer.isConnected) navigate("sesion");
+        return;
+      }
+      eventos = await obtenerEventos(userId);
+    } catch {
+      if (!eventsContainer.isConnected) return;
+      const retry = document.createElement("button");
+      retry.type = "button";
+      retry.className = "event-copy-button";
+      retry.textContent = "Reintentar";
+      retry.addEventListener("click", () => navigate("home"), { once: true });
+      eventsStatus.replaceChildren("No se pudieron obtener los eventos.", retry);
+      return;
+    }
   }
+
+  if (!eventsContainer.isConnected) return;
 
   if (!eventos || eventos.length === 0) {
     eventsStatus.textContent = "No tenés eventos creados.";
@@ -125,15 +123,15 @@ async function cargarHome(app, navigate) {
 
     const managementOptions = [
       {
-        label: "Ver y gestionar ubicación",
+        label: "Gestionar ubicación",
         action: () => GestionUbicacion(app, evento.id, navigate)
       },
       {
-        label: "Ver y gestionar tickets",
+        label: "Gestionar tickets",
         action: () => GestionTickets(app, evento.id, navigate)
       },
       {
-        label: "Ver y gestionar fechas",
+        label: "Gestionar fechas",
         action: () => GestionFechas(app, evento.id, navigate)
       }
     ];
@@ -157,11 +155,7 @@ async function cargarHome(app, navigate) {
     linksTitle.className = "event-links-title";
     linksTitle.textContent = "Compartir evento";
 
-    const linksSubtitle = document.createElement("p");
-    linksSubtitle.className = "event-links-subtitle";
-    linksSubtitle.textContent = "Accesos directos para tus clientes y tu equipo.";
-
-    linksHeader.append(linksTitle, linksSubtitle);
+    linksHeader.append(linksTitle);
 
     const linksGrid = document.createElement("div");
     linksGrid.className = "event-links-grid";
@@ -173,14 +167,10 @@ async function cargarHome(app, navigate) {
     purchaseLabel.className = "event-link-heading";
     purchaseLabel.textContent = "Página de venta";
 
-    const purchaseDescription = document.createElement("p");
-    purchaseDescription.className = "event-link-description";
-    purchaseDescription.textContent = "Compartí este enlace con tus clientes para vender entradas.";
-
     const purchaseLink = document.createElement("a");
     purchaseLink.className = "event-link";
     purchaseLink.href = "https://fabioboschel-lang.github.io/eventos/#/evento/" + encodeURIComponent(evento.id);
-    purchaseLink.textContent = purchaseLink.href;
+    purchaseLink.textContent = "Abrir página de venta";
     purchaseLink.target = "_blank";
     purchaseLink.rel = "noopener noreferrer";
 
@@ -188,17 +178,20 @@ async function cargarHome(app, navigate) {
     purchaseCopyButton.type = "button";
     purchaseCopyButton.className = "event-copy-button";
     purchaseCopyButton.textContent = "Copiar enlace";
+    purchaseCopyButton.setAttribute("aria-label", "Copiar enlace de página de venta");
     purchaseCopyButton.addEventListener("click", async () => {
       try {
         await navigator.clipboard.writeText(purchaseLink.href);
         purchaseCopyButton.textContent = "¡Copiado!";
+        purchaseCopyButton.setAttribute("aria-label", "Enlace de página de venta copiado");
       } catch (error) {
         console.error("Error copiando el enlace de venta:", error);
         purchaseCopyButton.textContent = "No se pudo copiar";
+        purchaseCopyButton.setAttribute("aria-label", "Reintentar copiar enlace de página de venta");
       }
     });
 
-    purchaseSection.append(purchaseLabel, purchaseDescription, purchaseLink, purchaseCopyButton);
+    purchaseSection.append(purchaseLabel, purchaseLink, purchaseCopyButton);
 
     const scanSection = document.createElement("div");
     scanSection.className = "event-link-section";
@@ -207,14 +200,10 @@ async function cargarHome(app, navigate) {
     scanLabel.className = "event-link-heading";
     scanLabel.textContent = "Enlace de escaneo";
 
-    const scanDescription = document.createElement("p");
-    scanDescription.className = "event-link-description";
-    scanDescription.textContent = "Compartí este enlace con tu staff para escanear los tickets.";
-
     const scanLink = document.createElement("a");
     scanLink.className = "event-link";
     scanLink.href = "https://fabioboschel-lang.github.io/ValidarTickets/?evento=" + encodeURIComponent(evento.id);
-    scanLink.textContent = scanLink.href;
+    scanLink.textContent = "Abrir escáner";
     scanLink.target = "_blank";
     scanLink.rel = "noopener noreferrer";
 
@@ -222,17 +211,20 @@ async function cargarHome(app, navigate) {
     scanCopyButton.type = "button";
     scanCopyButton.className = "event-copy-button";
     scanCopyButton.textContent = "Copiar enlace";
+    scanCopyButton.setAttribute("aria-label", "Copiar enlace de escáner");
     scanCopyButton.addEventListener("click", async () => {
       try {
         await navigator.clipboard.writeText(scanLink.href);
         scanCopyButton.textContent = "¡Copiado!";
+        scanCopyButton.setAttribute("aria-label", "Enlace de escáner copiado");
       } catch (error) {
         console.error("Error copiando el enlace de escaneo:", error);
         scanCopyButton.textContent = "No se pudo copiar";
+        scanCopyButton.setAttribute("aria-label", "Reintentar copiar enlace de escáner");
       }
     });
 
-    scanSection.append(scanLabel, scanDescription, scanLink, scanCopyButton);
+    scanSection.append(scanLabel, scanLink, scanCopyButton);
     linksGrid.append(purchaseSection, scanSection);
     links.append(linksHeader, linksGrid);
 

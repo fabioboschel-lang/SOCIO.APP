@@ -1,7 +1,7 @@
 import { supabase } from "../supabase.js";
 import { registrarEvento } from "../analytics.js";
 
-export function Sesion(app) {
+export function Sesion(app, feedback) {
 
   app.innerHTML = `
 
@@ -14,7 +14,7 @@ export function Sesion(app) {
 </div>
 
 <div class="session-description">
-  Ticketera especializada en <br> biches y discotecas
+  Ticketera especializada en boliches y discotecas
 </div>
 
 <div class="session-benefits">
@@ -22,7 +22,7 @@ export function Sesion(app) {
           <div class="session-benefit">
             <img
               class="benefit-icon"
-              src="../IMAGENES/Qrlogo.png"
+              src="./IMAGENES/Qrlogo.webp"
               alt=""
             >
 
@@ -34,7 +34,7 @@ export function Sesion(app) {
           <div class="session-benefit">
             <img
               class="benefit-icon"
-              src="../IMAGENES/LogoMP.png"
+              src="./IMAGENES/LogoMP.webp"
               alt=""
             >
 
@@ -46,7 +46,7 @@ export function Sesion(app) {
           <div class="session-benefit">
             <img
               class="benefit-icon"
-              src="../IMAGENES/Carrito.png"
+              src="./IMAGENES/Carrito.webp"
               alt=""
             >
 
@@ -58,7 +58,7 @@ export function Sesion(app) {
           <div class="session-benefit">
             <img
               class="benefit-icon"
-              src="../IMAGENES/Escanlogo.png"
+              src="./IMAGENES/Escanlogo.webp"
               alt=""
             >
 
@@ -70,7 +70,7 @@ export function Sesion(app) {
           <div class="session-benefit">
             <img
               class="benefit-icon"
-              src="../IMAGENES/Personalizar.png"
+              src="./IMAGENES/Personalizar.webp"
               alt=""
             >
 
@@ -84,9 +84,11 @@ export function Sesion(app) {
         <button
           id="googleBtn"
           class="google-btn"
+          type="button"
         >
           Empezar gratis
         </button>
+        <p class="session-feedback" role="status"></p>
 
       </div>
 
@@ -94,21 +96,28 @@ export function Sesion(app) {
 
   `;
 
-  // La interfaz ya fue renderizada en el DOM.
-  registrarEvento("session_view");
+  void registrarEvento("session_view");
 
-  const googleBtn = document.getElementById("googleBtn");
+  const googleBtn = app.querySelector("#googleBtn");
+  const status = app.querySelector(".session-feedback");
+  status.textContent = feedback?.message ?? "";
   let redireccionEnCurso = false;
 
+  function resetearBoton() {
+    redireccionEnCurso = false;
+    googleBtn.disabled = false;
+    googleBtn.textContent = "Empezar gratis";
+  }
+
   googleBtn.addEventListener("click", async () => {
-    // Bloqueo síncrono: los clics siguientes no se registran ni lanzan otro OAuth.
     if (redireccionEnCurso) return;
 
     redireccionEnCurso = true;
     googleBtn.disabled = true;
+    googleBtn.textContent = "Redirigiendo a Google…";
+    status.textContent = "";
 
-    // Se cuenta una única acción de inicio de redirección, no cada toque físico.
-    await registrarEvento("session_start_click");
+    void registrarEvento("session_start_click");
 
     try {
       const { data, error } = await supabase.auth.signInWithOAuth({
@@ -118,19 +127,13 @@ export function Sesion(app) {
         }
       });
 
-      console.log(data);
-
-      if (error) {
-        console.error(error);
-        alert("No se pudo iniciar sesión.");
-        redireccionEnCurso = false;
-        googleBtn.disabled = false;
-      }
-    } catch (error) {
-      console.error(error);
-      alert("No se pudo iniciar sesión.");
-      redireccionEnCurso = false;
-      googleBtn.disabled = false;
+      if (error || !data?.url) throw new Error("OAuth redirect unavailable");
+      window.addEventListener("pageshow", event => {
+        if (event.persisted) resetearBoton();
+      }, { once: true });
+    } catch {
+      status.textContent = "No se pudo iniciar sesión. Volvé a intentarlo.";
+      resetearBoton();
     }
   });
 

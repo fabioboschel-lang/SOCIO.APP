@@ -21,7 +21,7 @@ body {
   justify-content: center;
   align-items: center;
   box-sizing: border-box;
-  padding: 30px;
+  padding: 28px;
   overflow: hidden;
   background:
     radial-gradient(ellipse at 14% 16%, rgba(112, 71, 255, 0.25), transparent 43%),
@@ -75,10 +75,11 @@ body {
   z-index: 1;
   width: 100%;
   max-width: 720px;
-  min-height: 90vh;
+  min-height: calc(100dvh - 56px);
   display: flex;
   flex-direction: column;
   align-items: stretch;
+  gap: 20px;
   text-align: left;
 }
 
@@ -87,7 +88,7 @@ body {
   display: flex;
   align-items: center;
   gap: 12px;
-  margin-bottom: 70px;
+  margin: 0;
   color: #ffffff;
   font-size: 30px;
   font-weight: 800;
@@ -109,8 +110,8 @@ body {
 
 /* DESCRIPCION */
 .session-description {
-  margin-top: -30px;
-  margin-bottom: 55px;
+  margin: 0;
+  max-width: 34ch;
   color: rgba(242, 243, 255, 0.84);
   font-size: 20px;
   font-weight: 500;
@@ -123,10 +124,10 @@ body {
   width: 100%;
   display: flex;
   flex-direction: column;
-  gap: 28px;
+  gap: 17px;
   margin: 0;
   color: rgba(255, 255, 255, 0.97);
-  font-size: 30px;
+  font-size: 22px;
   line-height: 1.35;
   text-align: left;
 }
@@ -154,17 +155,13 @@ body {
   filter: drop-shadow(0 0 12px rgba(145, 125, 255, 0.12));
 }
 
-/* INTEGRACION VISUAL DEL ICONO DE MERCADO PAGO */
-.benefit-icon[src*="LogoMP.png"] {
-  mix-blend-mode: darken;
-}
-
 /* BOTON */
 .google-btn {
   width: 100%;
   max-width: 420px;
-  height: 70px;
+  min-height: 56px;
   margin-top: auto;
+  flex-shrink: 0;
   align-self: center;
   display: flex;
   align-items: center;
@@ -218,6 +215,18 @@ body {
   opacity: 0.82;
 }
 
+.session-feedback {
+  margin: 0;
+  color: #eadfff;
+  font-size: 14px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.session-feedback:empty {
+  display: none;
+}
+
 /* OUTLINE */
 .google-btn:focus {
   outline: none;
@@ -232,15 +241,15 @@ body {
 /* MOBILE */
 @media (max-width: 480px) {
   .session-view {
-    padding: 24px;
+    padding: max(18px, env(safe-area-inset-top)) 20px max(18px, env(safe-area-inset-bottom));
   }
 
   .session-content {
-    min-height: calc(100dvh - 48px);
+    min-height: calc(100dvh - max(18px, env(safe-area-inset-top)) - max(18px, env(safe-area-inset-bottom)));
+    gap: 14px;
   }
 
   .session-brand {
-    margin-bottom: 55px;
     font-size: 27px;
     gap: 10px;
   }
@@ -251,28 +260,30 @@ body {
     flex-basis: 36px;
   }
 
+  .session-description {
+    font-size: 16px;
+  }
+
   .session-benefits {
-    font-size: 22px;
-    gap: 22px;
+    font-size: clamp(16px, 4.6vw, 20px);
+    gap: 12px;
     line-height: 1.35;
   }
 
   .session-benefit {
-    gap: 16px;
+    gap: 13px;
   }
 
   .benefit-icon {
-    width: 48px;
-    height: 48px;
-    flex-basis: 48px;
+    width: 36px;
+    height: 36px;
+    flex-basis: 36px;
   }
 
   .google-btn {
     max-width: none;
-    height: 64px;
-    margin-top: auto;
-    margin-bottom: 15px;
-    font-size: 20px;
+    min-height: 52px;
+    font-size: 18px;
   }
 
   .session-view::before,

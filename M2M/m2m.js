@@ -3,177 +3,130 @@ import { cargarDatos } from "./cargardatos.js";
 import { supabase } from "../supabase.js";
 import { obtenerEvento } from "./eventosDB.js";
 import { cargarSocioStyle, previsualizarColorFondo, previsualizarTipografia, previsualizarPlanilla } from "./sociostyle.js";
-import { obtenerTickets, obtenerCantidadesSeleccionadas } from "./BDC/ticketsDB.js";
+import { obtenerTickets } from "./BDC/ticketsDB.js";
 import { visualizacionHTML } from "./visualización.js";
 import { edicionHTML } from "./edicion.js";
 import { alternadorHTML } from "./alternadorHTML.js";
 import { inicializarAlternador } from "./alternador.js";
 
-/*
-============================================================
-VISTA DEL EVENTO
-============================================================
-*/
+export function m2m(app, eventId, navigate) {
+  const socioId = obtenerUsuarioLocal();
 
-export async function m2m(app, eventId) {
-  let etapa = "obtener usuario local";
+  app.innerHTML = `
+    <button type="button" class="gestion-back" id="m2m-back">← Mis eventos</button>
+    ${visualizacionHTML}
+    ${edicionHTML}
+    ${alternadorHTML}
+  `;
 
-  try {
-    const socioId = obtenerUsuarioLocal();
+  const back = app.querySelector("#m2m-back");
+  const loading = app.querySelector("#eventoLoading");
+  const preview = app.querySelector("#eventoContainer");
+  const errorMessage = app.querySelector("#eventoError");
+  const saveButton = app.querySelector("#guardarEdicion");
+  const saveStatus = app.querySelector("#m2m-save-status");
+  const controls = app.querySelector("#selectorColores");
+  const cleanAlternator = inicializarAlternador();
 
-    etapa = "renderizar estructura HTML";
-    app.innerHTML = `
-      ${visualizacionHTML}
-      ${edicionHTML}
-      ${alternadorHTML}
-    `;
+  back.addEventListener("click", () => navigate("home"));
+  const fields = [
+    { name: "colorFondo", column: "color de fondo", apply: previsualizarColorFondo },
+    { name: "tipografia", column: "tipografia", apply: previsualizarTipografia },
+    { name: "estetica", column: "planilla", apply: previsualizarPlanilla }
+  ];
 
-    etapa = "consultar evento seleccionado";
-    const eventoSeleccionado = await obtenerEvento(socioId, eventId);
+  function setEditingEnabled(enabled) {
+    controls.toggleAttribute("inert", !enabled);
+    saveButton.disabled = !enabled;
+  }
 
-    if (!eventoSeleccionado) {
-      throw new Error(
-        eventId
-          ? `No se encontró el evento ${eventId} para este socio.`
-          : "No se pudo determinar un evento. Seleccioná un evento desde Home."
-      );
-    }
+  async function load() {
+    setEditingEnabled(false);
 
-    const selectedEventId = eventoSeleccionado.id;
+    try {
+      const event = await obtenerEvento(socioId, eventId);
+      if (!back.isConnected) return;
+      if (!event) throw new Error("Evento no disponible.");
 
-    etapa = "inicializar previsualización de personalización";
-    document.querySelectorAll('input[name="colorFondo"]').forEach((selector) => {
-      selector.addEventListener("change", () => {
-        previsualizarColorFondo(selector.value);
+      cargarDatos(event);
+      loading.style.display = "none";
+      preview.style.display = "block";
+
+      obtenerTickets(event.id).catch((error) => {
+        console.error("No se pudieron cargar las entradas para la vista previa:", error);
       });
-    });
 
-    document.querySelectorAll('input[name="tipografia"]').forEach((selector) => {
-      selector.addEventListener("change", () => {
-        previsualizarTipografia(selector.value);
-      });
-    });
-
-    document.querySelectorAll('input[name="estetica"]').forEach((selector) => {
-      selector.addEventListener("change", () => {
-        previsualizarPlanilla(selector.value);
-      });
-    });
-
-    etapa = "inicializar guardado de personalización";
-    const guardarEdicion = document.getElementById("guardarEdicion");
-
-    if (!guardarEdicion) {
-      throw new Error("No se encontró el botón guardarEdicion.");
-    }
-
-    guardarEdicion.addEventListener("click", async () => {
-      const colorFondo = document.querySelector('input[name="colorFondo"]:checked')?.value;
-      const tipografia = document.querySelector('input[name="tipografia"]:checked')?.value;
-      const estetica = document.querySelector('input[name="estetica"]:checked')?.value;
-
-      if (!socioId || !selectedEventId) {
-        alert("No se pudo identificar el socio o el evento.");
-        return;
-      }
-
-      const actualizaciones = {};
-
-      if (colorFondo) {
-        actualizaciones["color de fondo"] = colorFondo;
-      }
-
-      if (tipografia) {
-        actualizaciones.tipografia = tipografia;
-      }
-
-      if (estetica) {
-        actualizaciones.planilla = estetica;
-      }
-
-      if (Object.keys(actualizaciones).length === 0) {
-        alert("Seleccioná al menos una opción antes de guardar.");
-        return;
-      }
-
-      guardarEdicion.disabled = true;
-
+      let style;
       try {
-        const { data, error } = await supabase
-          .from("sociostyle")
-          .update(actualizaciones)
-          .eq("eventid", selectedEventId)
-          .eq("socioid", socioId)
-          .select("eventid, socioid");
-
-        if (error) {
-          throw error;
-        }
-
-        if (!data || data.length === 0) {
-          throw new Error("No se encontró la configuración del evento seleccionado.");
-        }
-
-        alert("Personalización guardada correctamente.");
+        style = await cargarSocioStyle(event.id, socioId, back);
       } catch (error) {
-        console.error("Error al guardar la personalización:", error);
-        alert("No se pudo guardar la personalización.");
-      } finally {
-        guardarEdicion.disabled = false;
+        console.error("Error cargando la personalización:", error);
+        if (back.isConnected) saveStatus.textContent = "No se pudo cargar la personalización. Volvé a abrir esta pantalla.";
+        return;
       }
-    });
+      if (!back.isConnected) return;
 
-    etapa = "inicializar alternador";
-    inicializarAlternador();
+      for (const { name, column, apply } of fields) {
+        const savedValue = style?.[column];
+        const value = column === "planilla"
+          ? ({ 1: "clasica", 2: "simple", 3: "moderna" }[savedValue] ?? savedValue)
+          : savedValue;
 
-    etapa = "cargar sociostyle";
-    await cargarSocioStyle(selectedEventId, socioId);
+        for (const option of controls.querySelectorAll(`input[name="${name}"]`)) {
+          option.checked = option.value === value;
+          option.addEventListener("change", () => {
+            apply(option.value);
+            saveStatus.textContent = "";
+          });
+        }
+      }
+      setEditingEnabled(true);
 
-    etapa = "cargar evento";
-    await cargarEvento(socioId, selectedEventId, eventoSeleccionado);
+      saveButton.addEventListener("click", async () => {
+        if (saveButton.disabled) return;
 
-  } catch (error) {
-    console.error(`Error inicializando M2M durante: ${etapa}`, error);
-    mostrarError();
-  }
-}
+        const changes = {};
+        for (const { name, column } of fields) {
+          const option = controls.querySelector(`input[name="${name}"]:checked`);
+          if (option) changes[column] = option.value;
+        }
 
-async function cargarEvento(socioId, eventId, eventoSeleccionado) {
-  let etapa = "obtener referencias del HTML";
+        if (Object.keys(changes).length === 0) {
+          saveStatus.textContent = "Seleccioná al menos una opción antes de guardar.";
+          return;
+        }
 
-  try {
-    const loading = document.getElementById("eventoLoading");
-    const container = document.getElementById("eventoContainer");
+        setEditingEnabled(false);
+        saveStatus.textContent = "Guardando…";
+        let insertUnconfirmed = !style;
 
-    if (!loading || !container) {
-      throw new Error("No se encontraron los elementos eventoLoading o eventoContainer.");
+        try {
+          const query = supabase.from("sociostyle");
+          const write = style
+            ? query.update(changes).eq("eventid", event.id).eq("socioid", socioId)
+            : query.insert({ ...changes, eventid: event.id, socioid: socioId });
+          const { data, error, status } = await write.select("eventid, socioid").maybeSingle();
+          if (error && status >= 400 && status < 500 && status !== 408) insertUnconfirmed = false;
+          if (error || !data) throw error ?? new Error("No se confirmó la personalización.");
+          insertUnconfirmed = false;
+          style = { ...style, ...changes };
+          saveStatus.textContent = "Personalización guardada.";
+        } catch (error) {
+          console.error("Error guardando la personalización:", error);
+          saveStatus.textContent = insertUnconfirmed
+            ? "No pudimos confirmar la personalización. Volvé a abrir el editor para revisarla."
+            : "No se pudo guardar la personalización. Volvé a intentarlo.";
+        } finally {
+          setEditingEnabled(!insertUnconfirmed);
+        }
+      });
+    } catch (error) {
+      console.error("Error inicializando la edición:", error);
+      loading.style.display = "none";
+      errorMessage.style.display = "block";
     }
-
-    etapa = "consultar tickets en Supabase";
-    const tickets = await obtenerTickets(eventId);
-
-    etapa = "cargar datos del evento en el HTML";
-    cargarDatos(eventoSeleccionado);
-
-    loading.style.display = "none";
-    container.style.display = "block";
-  } catch (error) {
-    console.error(`Error cargando evento durante: ${etapa}`, { socioId, eventId, error });
-    throw error;
-  }
-}
-
-function mostrarError() {
-  const loading = document.getElementById("eventoLoading");
-  const errorElement = document.getElementById("eventoError");
-
-  if (loading) {
-    loading.style.display = "none";
   }
 
-  if (errorElement) {
-    errorElement.style.display = "block";
-  } else {
-    console.error("No se pudo mostrar el error: no existe el elemento eventoError.");
-  }
+  load();
+  return cleanAlternator;
 }

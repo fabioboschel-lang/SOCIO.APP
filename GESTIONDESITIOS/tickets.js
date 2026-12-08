@@ -9,18 +9,19 @@ export async function GestionTickets(app, eventId, navigate) {
         <h1>Gestionar tickets</h1>
         <p>Configurá la capacidad total y los tipos de entrada de este evento.</p>
       </header>
-      <section id="gestion-content">
+      <section id="gestion-content" inert aria-busy="true">
         ${preciohtml}
       </section>
       <p id="gestion-error" class="gestion-message" role="alert" hidden></p>
       <div class="gestion-actions">
-        <button type="button" class="gestion-save" id="gestion-save">Guardar cambios</button>
+        <button type="button" class="gestion-save" id="gestion-save" disabled>Cargando…</button>
       </div>
     </main>
   `;
 
   const backButton = app.querySelector("#gestion-back");
   const saveButton = app.querySelector("#gestion-save");
+  const content = app.querySelector("#gestion-content");
   const capacityInput = app.querySelector("#create-capacidad");
   const ticketList = app.querySelector("#create-ticket-list");
   const addButton = app.querySelector("#create-add-ticket");
@@ -37,6 +38,17 @@ export async function GestionTickets(app, eventId, navigate) {
   function clearError() {
     errorMessage.textContent = "";
     errorMessage.hidden = true;
+  }
+
+  function setContentBusy(busy) {
+    content.toggleAttribute("inert", busy);
+    content.setAttribute("aria-busy", String(busy));
+  }
+
+  function showLoadError(message) {
+    showError(message);
+    content.removeAttribute("aria-busy");
+    saveButton.textContent = "Guardar cambios";
   }
 
   function configureCard(card, index, ticket = {}) {
@@ -122,9 +134,9 @@ export async function GestionTickets(app, eventId, navigate) {
   });
 
   const { data: authData, error: authError } = await supabase.auth.getUser();
+  if (!saveButton.isConnected) return;
   if (authError || !authData?.user) {
-    showError("La sesión no está disponible. Volvé a iniciar sesión.");
-    saveButton.disabled = true;
+    showLoadError("La sesión no está disponible. Volvé a iniciar sesión.");
     return;
   }
 
@@ -136,9 +148,9 @@ export async function GestionTickets(app, eventId, navigate) {
     .eq("ID usuario", userId)
     .maybeSingle();
 
+  if (!saveButton.isConnected) return;
   if (eventError || !evento) {
-    showError("No se pudo encontrar el evento seleccionado.");
-    saveButton.disabled = true;
+    showLoadError("No se pudo encontrar el evento seleccionado.");
     return;
   }
 
@@ -150,14 +162,18 @@ export async function GestionTickets(app, eventId, navigate) {
     .eq("eventid", eventId)
     .order("orden", { ascending: true });
 
+  if (!saveButton.isConnected) return;
   if (ticketsError) {
-    showError("No se pudieron cargar los tipos de entrada.");
-    saveButton.disabled = true;
+    showLoadError("No se pudieron cargar los tipos de entrada.");
     return;
   }
 
-  let originalIds = (tickets || []).map((ticket) => ticket.id);
+  let savedCapacity = Number(evento.capacidad);
+  const savedTickets = new Map((tickets || []).map((ticket) => [String(ticket.id), ticket]));
   renderTickets(tickets || []);
+  setContentBusy(false);
+  saveButton.disabled = false;
+  saveButton.textContent = "Guardar cambios";
 
   saveButton.addEventListener("click", async () => {
     clearError();
@@ -201,7 +217,7 @@ export async function GestionTickets(app, eventId, navigate) {
 
       const id = card.dataset.ticketId;
       payload.push({
-        ...(id ? { id: Number(id) } : {}),
+        ...(id ? { id } : {}),
         eventid: eventId,
         nombre,
         precio,
@@ -223,6 +239,10 @@ export async function GestionTickets(app, eventId, navigate) {
 
     saveButton.disabled = true;
     saveButton.textContent = "Guardando...";
+    backButton.disabled = true;
+    setContentBusy(true);
+    let insertUnconfirmed = false;
+    let madeChanges = false;
 
     try {
       const existingTickets = payload.filter((ticket) => ticket.id);
@@ -237,6 +257,14 @@ export async function GestionTickets(app, eventId, navigate) {
         }));
 
       for (const ticket of existingTickets) {
+        const savedTicket = savedTickets.get(ticket.id);
+        if (savedTicket && savedTicket.nombre === ticket.nombre && savedTicket.precio != null &&
+            Number(savedTicket.precio) === ticket.precio &&
+            (savedTicket.limite == null ? null : Number(savedTicket.limite)) === ticket.limite &&
+            savedTicket.orden != null && Number(savedTicket.orden) === ticket.orden) {
+          continue;
+        }
+
         const { data: updatedTicket, error: updateTicketError } = await supabase
           .from("ticketsdate")
           .update({
@@ -252,57 +280,98 @@ export async function GestionTickets(app, eventId, navigate) {
 
         if (updateTicketError) throw updateTicketError;
         if (!updatedTicket) throw new Error("No se pudo actualizar uno de los tipos de entrada.");
+        madeChanges = true;
+        savedTickets.set(ticket.id, ticket);
       }
 
       if (newTickets.length) {
-        const { error: insertTicketsError } = await supabase
+        insertUnconfirmed = true;
+        const { data: insertedTickets, error: insertTicketsError, status: insertStatus } = await supabase
           .from("ticketsdate")
-          .insert(newTickets);
+          .insert(newTickets)
+          .select("id, orden");
 
-        if (insertTicketsError) throw insertTicketsError;
+        if (insertTicketsError) {
+          if (insertStatus >= 400 && insertStatus < 500 && insertStatus !== 408) {
+            insertUnconfirmed = false;
+          }
+          throw insertTicketsError;
+        }
+
+        const idsByOrder = new Map((insertedTickets || []).map((ticket) => [Number(ticket.orden), ticket.id]));
+        if (newTickets.some((ticket) => idsByOrder.get(ticket.orden) == null)) {
+          throw new Error("No se confirmaron las entradas agregadas.");
+        }
+        for (const ticket of newTickets) {
+          const id = String(idsByOrder.get(ticket.orden));
+          cards[ticket.orden].dataset.ticketId = id;
+          payload[ticket.orden].id = id;
+          savedTickets.set(id, { ...ticket, id });
+        }
+        madeChanges = true;
+        insertUnconfirmed = false;
       }
 
-      const { data: updatedEvent, error: capacityError } = await supabase
-        .from("Eventos")
-        .update({ capacidad: capacity })
-        .eq("id", eventId)
-        .eq("ID usuario", userId)
-        .select("id")
-        .maybeSingle();
+      if (capacity !== savedCapacity) {
+        const { data: updatedEvent, error: capacityError } = await supabase
+          .from("Eventos")
+          .update({ capacidad: capacity })
+          .eq("id", eventId)
+          .eq("ID usuario", userId)
+          .select("id")
+          .maybeSingle();
 
-      if (capacityError) throw capacityError;
-      if (!updatedEvent) throw new Error("No se pudo actualizar la capacidad del evento.");
+        if (capacityError) throw capacityError;
+        if (!updatedEvent) throw new Error("No se pudo actualizar la capacidad del evento.");
+        madeChanges = true;
+        savedCapacity = capacity;
+      }
 
-      const currentIds = payload.filter((ticket) => ticket.id).map((ticket) => ticket.id);
-      const removedIds = originalIds.filter((id) => !currentIds.includes(id));
+      const currentIds = new Set(payload.map((ticket) => ticket.id));
+      const removedIds = [...savedTickets.keys()].filter((id) => !currentIds.has(id));
 
       if (removedIds.length) {
-        const { error: deleteError } = await supabase
+        const { data: deleted, error: deleteError } = await supabase
           .from("ticketsdate")
           .delete()
           .eq("eventid", eventId)
-          .in("id", removedIds);
+          .in("id", removedIds)
+          .select("id");
 
         if (deleteError) throw deleteError;
+
+        const deletedIds = new Set((deleted || []).map((ticket) => String(ticket.id)));
+        if (deletedIds.size) madeChanges = true;
+        deletedIds.forEach((id) => savedTickets.delete(id));
+        const unconfirmedIds = removedIds.filter((id) => !deletedIds.has(id));
+        if (unconfirmedIds.length) {
+          const { data: remaining, error: verifyError } = await supabase
+            .from("ticketsdate")
+            .select("id")
+            .eq("eventid", eventId)
+            .in("id", unconfirmedIds);
+          if (verifyError || remaining?.length) {
+            throw verifyError ?? new Error("No se confirmó la eliminación de una entrada.");
+          }
+        }
+        removedIds.forEach((id) => savedTickets.delete(id));
       }
 
-      const { data: savedTickets, error: reloadError } = await supabase
-        .from("ticketsdate")
-        .select("id, nombre, precio, limite, orden")
-        .eq("eventid", eventId)
-        .order("orden", { ascending: true });
-
-      if (reloadError) throw reloadError;
-
-      originalIds = (savedTickets || []).map((ticket) => ticket.id);
-      renderTickets(savedTickets || []);
-      alert("Capacidad y tipos de entrada guardados correctamente.");
+      if (saveButton.isConnected) alert("Capacidad y tipos de entrada guardados correctamente.");
     } catch (error) {
       console.error("Error guardando tickets:", error);
-      showError(error?.message || "No se pudieron guardar los cambios.");
+      if (insertUnconfirmed) {
+        showError("No pudimos confirmar las entradas nuevas. Volvé a abrir esta pantalla para revisar qué se guardó.");
+      } else {
+        showError(madeChanges
+          ? "Se guardaron algunos cambios. Volvé a intentarlo para completar el guardado."
+          : "No se pudieron guardar los cambios. Volvé a intentarlo.");
+      }
     } finally {
-      saveButton.disabled = false;
+      saveButton.disabled = insertUnconfirmed;
       saveButton.textContent = "Guardar cambios";
+      backButton.disabled = false;
+      setContentBusy(false);
     }
   });
 }

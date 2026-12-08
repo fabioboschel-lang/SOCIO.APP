@@ -5,6 +5,7 @@ import { MercadoPago } from "./mercadopago.js";
 import { Create } from "./CREATE/create.js";
 
 const app = document.getElementById("app");
+let disposeScreen;
 
 const routes = {
   sesion: Sesion,
@@ -22,5 +23,7 @@ export function navigate(route, eventId) {
     return;
   }
 
-  screen(app, eventId, navigate);
+  disposeScreen?.();
+  const dispose = screen(app, eventId, navigate);
+  disposeScreen = typeof dispose === "function" ? dispose : undefined;
 }

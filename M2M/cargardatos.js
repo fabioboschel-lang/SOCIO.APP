@@ -17,14 +17,14 @@ export function cargarDatos(evento) {
     const nombre = document.getElementById("eventoNombre");
     const descripcion = document.getElementById("eventoDescripcion");
     const fechaElemento = document.getElementById("eventoFecha");
-    const valor = document.getElementById("eventoValor");
+    const ubicacion = document.getElementById("eventoUbicacion");
 
     const elementosFaltantes = [
       ["eventoImagen", imagen],
       ["eventoNombre", nombre],
       ["eventoDescripcion", descripcion],
       ["eventoFecha", fechaElemento],
-      ["eventoValor", valor]
+      ["eventoUbicacion", ubicacion]
     ].filter(([, elemento]) => !elemento).map(([id]) => id);
 
     if (elementosFaltantes.length > 0) {
@@ -37,21 +37,11 @@ export function cargarDatos(evento) {
 
     const fecha = new Date(evento.fecha);
 
-    fechaElemento.textContent =
-      `📅 ${fecha.toLocaleString(
-        "es-AR",
-        {
-          dateStyle: "full",
-          timeStyle: "short"
-        }
-      )}`;
-
-    valor.textContent =
-      `$${Number(
-        evento.valor
-      ).toLocaleString(
-        "es-AR"
-      )}`;
+    fechaElemento.textContent = evento.fecha && !Number.isNaN(fecha.getTime())
+      ? `📅 ${fecha.toLocaleString("es-AR", { dateStyle: "full", timeStyle: "short" })}`
+      : "Fecha sin definir";
+    ubicacion.textContent = evento.ubicacion ?? "";
+    ubicacion.hidden = !evento.ubicacion;
 
   } catch (error) {
     console.error("Error renderizando los datos del evento:", error, { evento });

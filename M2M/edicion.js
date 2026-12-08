@@ -109,6 +109,7 @@ export const edicionHTML = `
         </div>
       </div>
     </section>
+    <p id="m2m-save-status" class="m2m-save-status" role="status"></p>
     <button id="guardarEdicion" type="button">
     Guardar
   </button>

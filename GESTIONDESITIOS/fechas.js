@@ -24,12 +24,12 @@ export async function GestionFechas(app, eventId, navigate) {
       <section class="gestion-form">
         <div class="create-field">
           <label for="gestion-fecha">Fecha y hora</label>
-          <input id="gestion-fecha" type="datetime-local">
+          <input id="gestion-fecha" type="datetime-local" disabled>
         </div>
       </section>
       <p id="gestion-error" class="gestion-message" role="alert" hidden></p>
       <div class="gestion-actions">
-        <button type="button" class="gestion-save" id="gestion-save">Guardar cambios</button>
+        <button type="button" class="gestion-save" id="gestion-save" disabled>Cargando…</button>
       </div>
     </main>
   `;
@@ -37,13 +37,15 @@ export async function GestionFechas(app, eventId, navigate) {
   const input = app.querySelector("#gestion-fecha");
   const saveButton = app.querySelector("#gestion-save");
   const errorMessage = app.querySelector("#gestion-error");
-  app.querySelector("#gestion-back").addEventListener("click", () => navigate("home"));
+  const backButton = app.querySelector("#gestion-back");
+  backButton.addEventListener("click", () => navigate("home"));
 
   const { data: authData, error: authError } = await supabase.auth.getUser();
+  if (!saveButton.isConnected) return;
   if (authError || !authData?.user) {
     errorMessage.textContent = "La sesión no está disponible. Volvé a iniciar sesión.";
     errorMessage.hidden = false;
-    saveButton.disabled = true;
+    saveButton.textContent = "Guardar cambios";
     return;
   }
 
@@ -55,14 +57,18 @@ export async function GestionFechas(app, eventId, navigate) {
     .eq("ID usuario", userId)
     .maybeSingle();
 
+  if (!saveButton.isConnected) return;
   if (error || !evento) {
     errorMessage.textContent = "No se pudo encontrar el evento seleccionado.";
     errorMessage.hidden = false;
-    saveButton.disabled = true;
+    saveButton.textContent = "Guardar cambios";
     return;
   }
 
   input.value = evento.fecha ? toLocalDateTime(evento.fecha) : "";
+  input.disabled = false;
+  saveButton.disabled = false;
+  saveButton.textContent = "Guardar cambios";
 
   saveButton.addEventListener("click", async () => {
     if (!input.value) {
@@ -81,6 +87,8 @@ export async function GestionFechas(app, eventId, navigate) {
     }
 
     saveButton.disabled = true;
+    input.disabled = true;
+    backButton.disabled = true;
     saveButton.textContent = "Guardando...";
     errorMessage.hidden = true;
 
@@ -96,14 +104,17 @@ export async function GestionFechas(app, eventId, navigate) {
       if (updateError) throw updateError;
       if (!data) throw new Error("No se pudo actualizar la fecha.");
 
+      if (!saveButton.isConnected) return;
       alert("Fecha actualizada correctamente.");
       navigate("home");
     } catch (saveError) {
       console.error("Error actualizando fecha:", saveError);
-      errorMessage.textContent = saveError?.message || "No se pudo guardar la fecha.";
+      errorMessage.textContent = "No se pudo guardar la fecha. Volvé a intentarlo.";
       errorMessage.hidden = false;
     } finally {
       saveButton.disabled = false;
+      input.disabled = false;
+      backButton.disabled = false;
       saveButton.textContent = "Guardar cambios";
     }
   });

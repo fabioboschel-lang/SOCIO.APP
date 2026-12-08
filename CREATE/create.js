@@ -2,6 +2,7 @@
 
 import { navigate } from "../navigate.js";
 import { supabase } from "../supabase.js";
+import { obtenerUsuarioLocal } from "../socioID.js";
 
 import { nombrehtml } from "./nombre.js";
 import { imagenhtml } from "./imagen.js";
@@ -20,8 +21,20 @@ import {
 
 export function Create(app) {
 
-  let currentStep = 0;
+  const userId = obtenerUsuarioLocal();
+  const draftKey = userId ? `passflow-event-draft-${userId}` : null;
+  let draft;
+  try {
+    draft = draftKey ? JSON.parse(sessionStorage.getItem(draftKey)) : null;
+  } catch {
+    draft = null;
+  }
+
+  const dateExpired = draft?.step === 2 && !(new Date(draft.date) > new Date());
+  let currentStep = dateExpired ? 1 : ([1, 2].includes(draft?.step) ? draft.step : 0);
   let isPublishing = false;
+  let publicationUnconfirmed = draft?.pending === true;
+  let publicationReviewed = draft?.reviewed === true;
 
 
   app.innerHTML = `
@@ -37,7 +50,6 @@ export function Create(app) {
         id="create-back"
         class="create-back"
         aria-label="Volver"
-        style="display: none;"
       >
         ←
       </button>
@@ -125,7 +137,7 @@ export function Create(app) {
         <div class="create-actions">
 
           <button
-            type="button"
+            type="submit"
             id="create-next"
             class="create-btn create-btn-primary"
           >
@@ -145,6 +157,13 @@ export function Create(app) {
           role="alert"
           hidden
         ></p>
+        <p id="create-note" role="status" hidden></p>
+        <button type="button" id="create-check" class="create-btn create-btn-primary" hidden>
+          Ver mis eventos
+        </button>
+        <button type="button" id="create-restart" class="create-btn create-btn-secondary" hidden>
+          Empezar otro evento
+        </button>
 
       </form>
 
@@ -204,6 +223,19 @@ export function Create(app) {
 
   const errorMessage =
     app.querySelector("#create-error");
+  const note = app.querySelector("#create-note");
+
+  const checkButton = app.querySelector("#create-check");
+  const restartButton = app.querySelector("#create-restart");
+  checkButton.addEventListener("click", () => {
+    publicationReviewed = true;
+    saveDraft();
+    navigate("home");
+  });
+  restartButton.addEventListener("click", () => {
+    clearDraft();
+    navigate("create");
+  });
 
 
   const stepElements = [
@@ -229,7 +261,42 @@ export function Create(app) {
 
   initUbicacion();
 
-  initFecha();
+  const nameInput = app.querySelector("#create-nombre");
+  const locationInput = app.querySelector("#create-ubicacion");
+  const datePicker = app.querySelector("#create-fecha-picker");
+  nameInput.value = typeof draft?.name === "string" ? draft.name : "";
+  locationInput.value = typeof draft?.location === "string" ? draft.location : "";
+  initFecha(draft?.date);
+
+  form.addEventListener("input", (event) => {
+    if (event.target === nameInput || event.target === locationInput) saveDraft();
+  });
+  datePicker.addEventListener("change", saveDraft);
+
+  function saveDraft() {
+    if (!draftKey) return;
+    try {
+      sessionStorage.setItem(draftKey, JSON.stringify({
+        step: currentStep,
+        name: nameInput.value,
+        location: locationInput.value,
+        date: datePicker.dataset.value,
+        pending: publicationUnconfirmed,
+        reviewed: publicationReviewed
+      }));
+    } catch {
+      // El formulario sigue disponible si el navegador bloquea el almacenamiento.
+    }
+  }
+
+  function clearDraft() {
+    if (!draftKey) return;
+    try {
+      sessionStorage.removeItem(draftKey);
+    } catch {
+      // El panel sigue disponible si el navegador bloquea el almacenamiento.
+    }
+  }
 
 
   /* ========================================
@@ -326,6 +393,7 @@ export function Create(app) {
     imageInput.addEventListener(
       "change",
       () => {
+        note.hidden = true;
 
         const file =
           imageInput.files?.[0];
@@ -424,10 +492,6 @@ export function Create(app) {
       currentStep + 1;
 
 
-    const isFirst =
-      currentStep === 0;
-
-
     const isLast =
       currentStep ===
       totalSteps - 1;
@@ -441,23 +505,16 @@ export function Create(app) {
       `${(current / totalSteps) * 100}%`;
 
 
-    backButton.style.display =
-      isFirst
-        ? "none"
-        : "block";
-
-
     nextButton.textContent =
       isLast
         ? "Publicar evento"
         : "Continuar";
 
 
-    nextButton.disabled =
-      isPublishing;
-
-
-    clearError();
+    nextButton.disabled = isPublishing || publicationUnconfirmed;
+    backButton.disabled = isPublishing || publicationUnconfirmed;
+    imageInput.disabled = isPublishing || publicationUnconfirmed;
+    saveDraft();
   }
 
 
@@ -782,7 +839,8 @@ export function Create(app) {
 
   async function publishEvent() {
 
-    let eventCreated = false;
+    let imageUploaded = false;
+    let insertStarted = false;
 
     if (
       isPublishing
@@ -797,6 +855,7 @@ export function Create(app) {
 
     nextButton.disabled =
       true;
+    imageInput.disabled = true;
 
 
     backButton.disabled =
@@ -885,6 +944,8 @@ export function Create(app) {
         throw uploadError;
       }
 
+      imageUploaded = true;
+
 
       /* ========================================
          URL PÚBLICA
@@ -903,6 +964,10 @@ export function Create(app) {
       const imagenUrl =
         publicUrlData.publicUrl;
 
+      insertStarted = true;
+      publicationUnconfirmed = true;
+      saveDraft();
+
 
       /* ========================================
          CREAR EVENTO
@@ -910,7 +975,8 @@ export function Create(app) {
 
       const {
         data: evento,
-        error: insertError
+        error: insertError,
+        status: insertStatus
       } =
         await supabase
           .from("Eventos")
@@ -918,7 +984,7 @@ export function Create(app) {
             nombre,
             imagen: imagenUrl,
             ubicacion,
-            fecha,
+            fecha: new Date(fecha).toISOString(),
             "ID usuario": user.id
           })
           .select("id")
@@ -926,6 +992,9 @@ export function Create(app) {
 
 
       if (insertError) {
+        if (insertStatus >= 400 && insertStatus < 500 && insertStatus !== 408) {
+          insertStarted = false;
+        }
         throw insertError;
       }
 
@@ -940,13 +1009,11 @@ export function Create(app) {
       }
 
 
-      eventCreated = true;
-
-
       /* ========================================
          HOME
       ======================================== */
 
+      clearDraft();
       navigate("home");
 
 
@@ -964,39 +1031,33 @@ export function Create(app) {
        */
 
       if (
-        imagePath &&
-        !eventCreated
+        imageUploaded &&
+        !insertStarted
       ) {
-
-        await supabase.storage
-          .from("eventos")
-          .remove([
-            imagePath
-          ]);
+        try {
+          const { error: cleanupError } = await supabase.storage
+            .from("eventos")
+            .remove([imagePath]);
+          if (cleanupError) throw cleanupError;
+        } catch (cleanupError) {
+          console.error("Error al retirar la imagen sin publicar:", cleanupError);
+        }
       }
 
 
+      publicationUnconfirmed = insertStarted;
+      checkButton.hidden = !publicationUnconfirmed;
       showError(
-        error?.message ||
-        "No se pudo publicar el evento."
+        insertStarted
+          ? "No pudimos confirmar la publicación. Revisá Mis eventos antes de intentar de nuevo."
+          : "No se pudo publicar el evento. Volvé a intentarlo."
       );
 
 
     } finally {
 
-      isPublishing =
-        false;
-
-
-      nextButton.disabled =
-        false;
-
-
-      backButton.disabled =
-        false;
-
-
-      renderStep();
+      isPublishing = false;
+      if (form.isConnected) renderStep();
     }
   }
 
@@ -1009,15 +1070,18 @@ export function Create(app) {
     "click",
     () => {
 
-      if (
-        isPublishing ||
-        currentStep === 0
-      ) {
+      if (isPublishing || publicationUnconfirmed) {
         return;
       }
 
 
+      if (currentStep === 0) {
+        navigate("home");
+        return;
+      }
+
       currentStep--;
+      clearError();
 
 
       renderStep();
@@ -1029,13 +1093,12 @@ export function Create(app) {
      CONTINUAR / PUBLICAR
   ======================================== */
 
-  nextButton.addEventListener(
-    "click",
-    async () => {
+  form.addEventListener(
+    "submit",
+    async (event) => {
+      event.preventDefault();
 
-      if (
-        isPublishing
-      ) {
+      if (isPublishing || publicationUnconfirmed) {
         return;
       }
 
@@ -1062,22 +1125,14 @@ export function Create(app) {
         return;
       }
 
+      if (new Date(getFormData().fecha).getTime() <= Date.now()) {
+        currentStep = 1;
+        renderStep();
+        validateFecha();
+        return;
+      }
 
       await publishEvent();
-    }
-  );
-
-
-  /* ========================================
-     EVITAR SUBMIT
-  ======================================== */
-
-  form.addEventListener(
-    "submit",
-    event => {
-
-      event.preventDefault();
-
     }
   );
 
@@ -1088,4 +1143,21 @@ export function Create(app) {
 
   renderStep();
 
+  if (publicationUnconfirmed) {
+    checkButton.hidden = false;
+    restartButton.hidden = !publicationReviewed;
+    showError("No pudimos confirmar la publicación. Revisá Mis eventos antes de intentar de nuevo.");
+  } else if (dateExpired) {
+    showError("La fecha del borrador ya pasó. Elegí una nueva fecha.");
+  } else if (currentStep === 2) {
+    note.textContent = "Recuperamos tu borrador. Volvé a seleccionar la imagen.";
+    note.hidden = false;
+  }
+
+  return () => {
+    visualViewport?.removeEventListener("resize", updateKeyboardPosition);
+    visualViewport?.removeEventListener("scroll", updateKeyboardPosition);
+    window.removeEventListener("resize", updateKeyboardPosition);
+    if (imagePreviewUrl) URL.revokeObjectURL(imagePreviewUrl);
+  };
 }

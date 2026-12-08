@@ -2,8 +2,10 @@ export function NavigateCreate(navigate) {
 
 
   const create =
-    document.createElement("div");
+    document.createElement("button");
 
+
+  create.type = "button";
 
   create.className =
     "navigate-ux-item";
@@ -45,7 +47,7 @@ export function NavigateCreate(navigate) {
     </svg>
 
     <span>
-      Cre
+      Crear
     </span>
 
   `;
@@ -55,7 +57,7 @@ export function NavigateCreate(navigate) {
     "click",
     () => {
 
-      navigate("m2m");
+      navigate("create");
 
     }
   );

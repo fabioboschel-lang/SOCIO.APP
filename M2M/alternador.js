@@ -175,4 +175,14 @@ export function inicializarAlternador() {
       alternarVistas();
     }
   });
+
+  return () => {
+    if (typeof consultaEscritorio.removeEventListener === "function") {
+      consultaEscritorio.removeEventListener("change", aplicarModoDispositivo);
+    } else {
+      consultaEscritorio.removeListener(aplicarModoDispositivo);
+    }
+    if (temporizadorTransicion !== null) window.clearTimeout(temporizadorTransicion);
+    app.classList.remove("m2m-escritorio");
+  };
 }

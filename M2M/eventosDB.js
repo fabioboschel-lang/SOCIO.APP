@@ -10,6 +10,7 @@ export async function obtenerEvento(socioId, eventId) {
         imagen,
         descripcion,
         fecha,
+        ubicacion,
         "ID usuario"
       `)
       .eq("ID usuario", socioId);

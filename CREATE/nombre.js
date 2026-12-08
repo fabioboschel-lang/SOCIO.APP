@@ -8,18 +8,19 @@ export const nombrehtml = `
       ¿Cómo se llama tu evento?
     </label>
 
-    <textarea
+    <input
+      type="text"
       id="create-nombre"
       name="nombre"
       placeholder="Nombre del evento"
       maxlength="100"
-      rows="1"
+      enterkeyhint="next"
       autocomplete="off"
       autocapitalize="sentences"
       spellcheck="true"
       aria-label="Nombre del evento"
       required
-    ></textarea>
+    >
 
   </div>
 
