@@ -1,87 +1,90 @@
+import { fechahtml, initFecha } from "../CREATE/fecha.js";
+import { registrarEvento } from "../analytics.js";
 import { supabase } from "../supabase.js";
-
-function toLocalDateTime(value) {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "";
-
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  const hour = String(date.getHours()).padStart(2, "0");
-  const minute = String(date.getMinutes()).padStart(2, "0");
-
-  return `${year}-${month}-${day}T${hour}:${minute}`;
-}
+import { estructuraGestion, mostrarNombreEvento } from "./estructura.js";
 
 export async function GestionFechas(app, eventId, navigate) {
-  app.innerHTML = `
-    <main class="create-view gestion-view">
-      <button type="button" class="gestion-back" id="gestion-back">← Volver</button>
-      <header class="gestion-header">
-        <h1>Gestionar fecha</h1>
-        <p>Modificá la fecha y hora actual de este evento.</p>
-      </header>
-      <section class="gestion-form">
-        <div class="create-field">
-          <label for="gestion-fecha">Fecha y hora</label>
-          <input id="gestion-fecha" type="datetime-local">
-        </div>
-      </section>
-      <p id="gestion-error" class="gestion-message" role="alert" hidden></p>
-      <div class="gestion-actions">
-        <button type="button" class="gestion-save" id="gestion-save">Guardar cambios</button>
-      </div>
-    </main>
-  `;
+  app.innerHTML = estructuraGestion("Gestionar fecha", `
+    <section class="gestion-panel" id="gestion-panel-fecha" inert aria-busy="true">
+      ${fechahtml}
+    </section>
+  `);
 
-  const input = app.querySelector("#gestion-fecha");
+  const panel = app.querySelector("#gestion-panel-fecha");
+  const picker = panel.querySelector("#create-fecha-picker");
+  const hora = panel.querySelector("#create-fecha-hour");
   const saveButton = app.querySelector("#gestion-save");
   const errorMessage = app.querySelector("#gestion-error");
-  app.querySelector("#gestion-back").addEventListener("click", () => navigate("home"));
+  const confirmacion = app.querySelector("#gestion-confirmacion");
+  const backButton = app.querySelector("#gestion-back");
+  void registrarEvento("view", { interfaz: "manage_date" });
+  backButton.addEventListener("click", () => {
+    void registrarEvento("back_click", { interfaz: "manage_date" });
+    navigate("home");
+  });
 
   const { data: authData, error: authError } = await supabase.auth.getUser();
+  if (!saveButton.isConnected) return;
   if (authError || !authData?.user) {
     errorMessage.textContent = "La sesión no está disponible. Volvé a iniciar sesión.";
     errorMessage.hidden = false;
-    saveButton.disabled = true;
+    panel.removeAttribute("aria-busy");
+    saveButton.textContent = "Guardar cambios";
     return;
   }
 
   const userId = authData.user.id;
   const { data: evento, error } = await supabase
     .from("Eventos")
-    .select("id, fecha")
+    .select("id, nombre, fecha")
     .eq("id", eventId)
     .eq("ID usuario", userId)
     .maybeSingle();
 
+  if (!saveButton.isConnected) return;
   if (error || !evento) {
     errorMessage.textContent = "No se pudo encontrar el evento seleccionado.";
     errorMessage.hidden = false;
-    saveButton.disabled = true;
+    panel.removeAttribute("aria-busy");
+    saveButton.textContent = "Guardar cambios";
     return;
   }
 
-  input.value = evento.fecha ? toLocalDateTime(evento.fecha) : "";
+  mostrarNombreEvento(app, evento.nombre);
+  initFecha(evento.fecha, { permitirPasadas: true, registrarCambios: false });
+  let guardado = evento.fecha ? picker.dataset.value : null;
+  panel.inert = false;
+  panel.removeAttribute("aria-busy");
+  saveButton.disabled = picker.dataset.value === guardado;
+  saveButton.textContent = "Guardar cambios";
+
+  picker.addEventListener("click", () => {
+    void registrarEvento("field_click", { interfaz: "manage_date" });
+  });
+  picker.addEventListener("change", () => {
+    saveButton.disabled = picker.dataset.value === guardado;
+    errorMessage.hidden = true;
+    confirmacion.textContent = "";
+    void registrarEvento("field_changed", { interfaz: "manage_date" });
+  });
 
   saveButton.addEventListener("click", async () => {
-    if (!input.value) {
-      errorMessage.textContent = "Seleccioná una fecha y hora.";
-      errorMessage.hidden = false;
-      input.focus();
-      return;
-    }
-
-    const fecha = new Date(input.value);
+    void registrarEvento("save_click", { interfaz: "manage_date" });
+    const seleccion = picker.dataset.value;
+    const fecha = new Date(seleccion);
     if (Number.isNaN(fecha.getTime())) {
       errorMessage.textContent = "La fecha ingresada no es válida.";
       errorMessage.hidden = false;
-      input.focus();
+      hora.focus();
       return;
     }
 
     saveButton.disabled = true;
-    saveButton.textContent = "Guardando...";
+    panel.inert = true;
+    panel.setAttribute("aria-busy", "true");
+    backButton.disabled = true;
+    saveButton.textContent = "Guardando…";
+    confirmacion.textContent = "";
     errorMessage.hidden = true;
 
     try {
@@ -96,14 +99,19 @@ export async function GestionFechas(app, eventId, navigate) {
       if (updateError) throw updateError;
       if (!data) throw new Error("No se pudo actualizar la fecha.");
 
-      alert("Fecha actualizada correctamente.");
-      navigate("home");
+      if (!saveButton.isConnected) return;
+      guardado = seleccion;
+      confirmacion.textContent = "Fecha guardada.";
+      void registrarEvento("saved", { interfaz: "manage_date" });
     } catch (saveError) {
       console.error("Error actualizando fecha:", saveError);
-      errorMessage.textContent = saveError?.message || "No se pudo guardar la fecha.";
+      errorMessage.textContent = "No se pudo guardar la fecha. Volvé a intentarlo.";
       errorMessage.hidden = false;
     } finally {
-      saveButton.disabled = false;
+      saveButton.disabled = picker.dataset.value === guardado;
+      panel.inert = false;
+      panel.removeAttribute("aria-busy");
+      backButton.disabled = false;
       saveButton.textContent = "Guardar cambios";
     }
   });

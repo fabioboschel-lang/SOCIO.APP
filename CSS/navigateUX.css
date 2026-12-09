@@ -1,83 +1,47 @@
-.navigate-ux {
-
-  position: fixed;
-
-  bottom: 0;
-  left: 0;
-
-  width: 100%;
-  height: 70px;
-
-  display: flex;
-
-  align-items: center;
-  justify-content: space-around;
-
-  background: #0b0b0f;
-
-  border-top: 1px solid #22222a;
-
-  z-index: 1000;
-
+:root {
+  --bottom-nav-height: calc(76px + env(safe-area-inset-bottom));
 }
 
+html:has(.navigate-ux) { scroll-padding-bottom: calc(var(--bottom-nav-height) + 12px); }
+
+.navigate-ux {
+  position: fixed;
+  inset: auto max(12px, calc((100% - 370px) / 2)) calc(9px + env(safe-area-inset-bottom));
+  z-index: 1000;
+  display: flex;
+  gap: 5px;
+  min-height: 56px;
+  padding: 5px;
+  border: 1px solid var(--pf-panel-noche-activo);
+  border-radius: 17px;
+  background: var(--pf-noche);
+  box-shadow: 0 8px 24px rgb(23 17 46 / 20%);
+}
 
 .navigate-ux-item {
-
   flex: 1;
-
-  height: 100%;
-
+  min-width: 0;
   display: flex;
-
-  flex-direction: column;
-
   align-items: center;
   justify-content: center;
-
-  gap: 5px;
-
-  color: #ffffff;
-
-  font-family: Arial, sans-serif;
-
-  font-size: 12px;
-  font-weight: 500;
-
+  gap: 8px;
+  border: 0;
+  border-radius: 12px;
+  padding: 6px;
+  background: transparent;
+  color: var(--pf-texto-noche);
+  font: 650 14px/1.2 system-ui, sans-serif;
   cursor: pointer;
-
-  user-select: none;
-
-  transition:
-    background 0.2s ease,
-    color 0.2s ease;
-
+  transition: color .16s, background-color .16s, transform .16s;
 }
 
-
-.navigate-ux-icon {
-
-  width: 24px;
-  height: 24px;
-
-  display: block;
-
-  flex-shrink: 0;
-
-}
-
-
-.navigate-ux-item:hover {
-
-  background: #15151c;
-
-}
-
-
-.navigate-ux-item:active {
-
-  background: #20202a;
-
-  color: #a855f7;
-
+.navigate-ux-icon { width: 20px; height: 20px; flex: none; }
+.navigate-ux-item:hover { background: var(--pf-panel-noche-activo); }
+.navigate-ux-item[aria-current="page"] { color: var(--pf-tinta); background: var(--pf-lavanda); }
+.navigate-ux-item:active { transform: scale(.97); }
+.navigate-ux-item:focus-visible { outline: 2px solid var(--pf-superficie); outline-offset: -4px; }
+.navigate-ux-item[aria-current="page"]:focus-visible { outline-color: var(--pf-tinta); }
+@media (prefers-reduced-motion: reduce) {
+  .navigate-ux-item { transition: none; }
+  .navigate-ux-item:active { transform: none; }
 }

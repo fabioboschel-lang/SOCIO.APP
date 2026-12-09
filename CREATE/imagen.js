@@ -7,7 +7,7 @@ export const imagenhtml = `
   <div class="create-field">
 
     <label for="create-imagen">
-      Elegí la imagen de tu evento
+      Imagen de portada
     </label>
 
     <label
@@ -37,8 +37,10 @@ export const imagenhtml = `
       required
     >
 
+    <p id="create-image-filename"></p>
+
     <small id="create-imagen-hint" class="create-field-hint">
-      Esta imagen representará tu evento en su página. No hace falta que sea un flyer.
+Elegí una foto o un afiche de hasta 10 MB.
     </small>
 
   </div>

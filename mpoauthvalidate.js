@@ -1,222 +1,77 @@
+import { registrarEvento } from "./analytics.js";
 import { supabase } from "./supabase.js";
-import { obtenerUsuarioLocal } from "./socioID.js";
 
-export async function procesarAutorizacionMercadoPago() {
+const PENDING_KEY = "mp_oauth_pendiente";
+const LEGACY_API_STATE_KEY = "mp_oauth_checkout_api_state";
+const OAUTH_PARAMETERS = ["code", "state", "error", "error_description", "error_code"];
 
-  const url =
-    new URL(window.location.href);
-
-  const code =
-    url.searchParams.get("code");
-
-  const state =
-    url.searchParams.get("state");
-
-  const oauthError =
-    url.searchParams.get("error");
-
-  // No hay parámetros de retorno OAuth.
-  if (!code && !state && !oauthError) {
-    return false;
-  }
-
-  if (oauthError) {
-    console.error(
-      "Mercado Pago rechazó o canceló la autorización:",
-      oauthError,
-      url.searchParams.get("error_description")
-    );
-
-    return false;
-  }
-
-  if (!code || !state) {
-    console.error(
-      "Respuesta de Mercado Pago incompleta.",
-      { code, state }
-    );
-
-    return false;
-  }
-
-  const stateCheckoutAPI =
-    sessionStorage.getItem("mp_oauth_checkout_api_state");
-
-  // Identificar Checkout API mediante el state aleatorio
-  // generado antes de iniciar esa autorización.
-  if (
-    stateCheckoutAPI &&
-    state === stateCheckoutAPI
-  ) {
-    return await procesarCheckoutAPI(code, state);
-  }
-
-  // Checkout Pro conserva el state histórico:
-  // el ID del usuario autenticado.
-  return await procesarCheckoutPro(code, state);
+export function guardarAutorizacionMercadoPago(flow, state, socioid) {
+  sessionStorage.setItem(PENDING_KEY, JSON.stringify({ flow, state, socioid }));
 }
 
+export async function procesarAutorizacionMercadoPago(session) {
+  const url = new URL(window.location.href);
+  const code = url.searchParams.get("code");
+  const state = url.searchParams.get("state");
+  const oauthError = url.searchParams.get("error");
 
-/* =========================
-   CHECKOUT PRO
-   Se conserva el endpoint y
-   el cuerpo actuales.
-   ========================= */
+  if (!state && !oauthError) return null;
 
-async function procesarCheckoutPro(code, state) {
-
-  const {
-    data: { session },
-    error: sessionError
-  } = await supabase.auth.getSession();
-
-  if (sessionError || !session?.user?.id) {
-    console.error(
-      "No se pudo validar la sesión para Checkout Pro:",
-      sessionError
-    );
-
-    return false;
+  const socioid = session?.user?.id;
+  let pendiente;
+  let legacyApiState;
+  try {
+    pendiente = JSON.parse(sessionStorage.getItem(PENDING_KEY));
+    legacyApiState = sessionStorage.getItem(LEGACY_API_STATE_KEY);
+  } catch {
+    // La sesión OAuth del navegador puede no estar disponible.
   }
 
-  if (state !== session.user.id) {
-    console.error(
-      "El state recibido no corresponde al usuario autenticado."
-    );
+  const isLegacyApi = Boolean(state && state === legacyApiState);
+  const isLegacyPro = Boolean(state && state === socioid);
+  if (!pendiente && !isLegacyApi && !isLegacyPro) return null;
 
-    return false;
+  // Consumir este retorno una sola vez, sin perder otros parámetros de la página.
+  for (const parameter of OAUTH_PARAMETERS) url.searchParams.delete(parameter);
+  window.history.replaceState(window.history.state, "", url);
+  try {
+    sessionStorage.removeItem(PENDING_KEY);
+    sessionStorage.removeItem(LEGACY_API_STATE_KEY);
+  } catch {
+    // La ausencia de almacenamiento no impide limpiar el retorno de la URL.
   }
+
+  if (oauthError === "access_denied") {
+    return { message: "Se canceló la conexión con Mercado Pago. Podés volver a intentarlo." };
+  }
+
+  const fallo = { message: "No se pudo confirmar la conexión con Mercado Pago. Volvé a iniciarla desde la configuración de cobros." };
+  if (oauthError || !code || !state || !socioid) return fallo;
+
+  if (pendiente && (pendiente.state !== state || pendiente.socioid !== socioid)) {
+    return fallo;
+  }
+
+  const esCheckoutApi = pendiente ? pendiente.flow === "api" : isLegacyApi;
+  if (!esCheckoutApi && (!pendiente || pendiente.flow !== "pro")) return fallo;
 
   try {
-
-    const response =
-      await fetch(
-        "https://qexgbswdbwlpydolpcll.supabase.co/functions/v1/mercadopago-oauth",
-        {
-          method: "POST",
-
-          headers: {
-            "Content-Type": "application/json"
-          },
-
-          body: JSON.stringify({
-            code,
-            state
-          })
-        }
-      );
-
-    const data =
-      await response.json();
-
-    if (!response.ok) {
-      console.error(
-        "Error en mercadopago-oauth:",
-        data
-      );
-
-      return false;
+    if (esCheckoutApi) {
+      const { error } = await supabase.functions.invoke("mp-checkout-api-oauth-callback", {
+        body: { code, state, socioid }
+      });
+      if (error) return fallo;
+    } else {
+      const { data, error } = await supabase.functions.invoke("mercadopago-oauth", {
+        body: { action: "complete", code, state },
+        headers: { Authorization: "Bearer " + session.access_token }
+      });
+      if (error || data?.success !== true) return fallo;
     }
-
-    console.log(
-      "Mercado Pago Checkout Pro conectado correctamente:",
-      data
-    );
-
-    limpiarParametrosOAuth();
-
-    return true;
-
-  } catch (error) {
-
-    console.error(
-      "Error enviando autorización de Checkout Pro:",
-      error
-    );
-
-    return false;
-  }
-}
-
-
-/* =========================
-   CHECKOUT API
-   Nueva Edge Function.
-   ========================= */
-
-async function procesarCheckoutAPI(code, state) {
-
-  const socioid =
-    obtenerUsuarioLocal();
-
-  if (!socioid) {
-    console.error(
-      "No se encontró el ID del socio en el almacenamiento local."
-    );
-
-    return false;
+  } catch {
+    return fallo;
   }
 
-  try {
-
-    const {
-      data,
-      error
-    } = await supabase.functions.invoke(
-      "mp-checkout-api-oauth-callback",
-      {
-        body: {
-          code,
-          state,
-          socioid
-        }
-      }
-    );
-
-    if (error) {
-      console.error(
-        "Error en mp-checkout-api-oauth-callback:",
-        error
-      );
-
-      return false;
-    }
-
-    console.log(
-      "Mercado Pago Checkout API conectado correctamente:",
-      data
-    );
-
-    sessionStorage.removeItem(
-      "mp_oauth_checkout_api_state"
-    );
-
-    limpiarParametrosOAuth();
-
-    return true;
-
-  } catch (error) {
-
-    console.error(
-      "Error enviando autorización de Checkout API:",
-      error
-    );
-
-    return false;
-  }
-}
-
-
-/* =========================
-   LIMPIAR URL
-   ========================= */
-
-function limpiarParametrosOAuth() {
-
-  window.history.replaceState(
-    {},
-    document.title,
-    window.location.pathname +
-    window.location.hash
-  );
+  void registrarEvento(esCheckoutApi ? "connected_api" : "connected_pro", { interfaz: "mercadopago" });
+  return { message: "Se conectó tu cuenta de Mercado Pago." };
 }

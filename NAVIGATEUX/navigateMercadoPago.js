@@ -2,8 +2,10 @@ export function NavigateMercadoPago(navigate) {
 
 
   const mercadopago =
-    document.createElement("div");
+    document.createElement("button");
 
+
+  mercadopago.type = "button";
 
   mercadopago.className =
     "navigate-ux-item";
@@ -44,7 +46,7 @@ export function NavigateMercadoPago(navigate) {
     </svg>
 
     <span>
-      Mercado Pago
+      Billetera
     </span>
 
   `;

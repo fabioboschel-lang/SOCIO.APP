@@ -2,8 +2,10 @@ export function NavigateHome(navigate) {
 
 
   const home =
-    document.createElement("div");
+    document.createElement("button");
 
+
+  home.type = "button";
 
   home.className =
     "navigate-ux-item";

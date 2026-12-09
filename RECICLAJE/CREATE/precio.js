@@ -11,7 +11,7 @@ export const preciohtml = `
     <div class="create-field">
 
       <label for="create-capacidad">
-        ¿Cuántas personas pueden asistir?
+        Capacidad total
       </label>
 
       <input
@@ -28,7 +28,7 @@ export const preciohtml = `
       >
 
       <small class="create-field-hint">
-        Es el máximo total de personas que pueden entrar al evento.
+        Máximo de personas entre todos los tipos de entrada.
       </small>
 
     </div>
@@ -45,10 +45,7 @@ export const preciohtml = `
         <h2>
           Tipos de entrada
         </h2>
-
-        <p>
-          Podés crear uno o varios tipos de entrada.
-        </p>
+        <p class="create-field-hint">Usá un precio de $0 para las entradas gratuitas.</p>
 
       </div>
 
@@ -83,7 +80,7 @@ export const preciohtml = `
               aria-label="Eliminar tipo de entrada"
               hidden
             >
-              ×
+              Quitar
             </button>
 
           </div>
@@ -145,10 +142,6 @@ export const preciohtml = `
 
               </div>
 
-              <small class="create-field-hint">
-                Ingresá 0 si esta entrada es gratuita.
-              </small>
-
             </div>
 
 
@@ -158,12 +151,10 @@ export const preciohtml = `
 
             <div class="create-field create-ticket-limit-field">
 
-              <label>
-                Límite de venta
-              </label>
+              <span class="create-ticket-limit-label">Límite de venta</span>
 
 
-              <div class="create-ticket-limit-options">
+              <div class="create-ticket-limit-options" role="group" aria-label="Límite de venta">
 
                 <!-- SIN LÍMITE -->
 
@@ -196,7 +187,7 @@ export const preciohtml = `
                   >
 
                   <span>
-                    Establecer límite
+                    Con límite
                   </span>
 
                 </label>
@@ -213,24 +204,11 @@ export const preciohtml = `
                 hidden
               >
 
-                <input
-                  type="number"
-                  class="create-ticket-limit"
-                  min="1"
-                  max="1000000"
-                  step="1"
-                  inputmode="numeric"
-                  autocomplete="off"
-                  placeholder="Cantidad máxima"
-                  aria-label="Cantidad máxima de entradas"
-                >
-
+                <label>
+                  Cantidad máxima de entradas
+                  <input type="number" class="create-ticket-limit" min="1" max="1000000" step="1" inputmode="numeric" autocomplete="off">
+                </label>
               </div>
-
-
-              <small class="create-field-hint">
-                Sin límite permite vender este tipo hasta alcanzar la capacidad total del evento.
-              </small>
 
             </div>
 

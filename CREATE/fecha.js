@@ -1,3 +1,4 @@
+import { registrarEvento } from "../analytics.js";
 export const fechahtml = `
 
   <div class="create-field">
@@ -5,7 +6,7 @@ export const fechahtml = `
     <label id="create-fecha-label">¿Cuándo se realiza?</label>
 
     <p id="create-fecha-hint" class="create-field-hint">
-      Deslizá hacia arriba o abajo cada columna para elegir el valor.
+      Usá las flechas o deslizá cada columna.
     </p>
 
     <div
@@ -17,39 +18,39 @@ export const fechahtml = `
     >
 
       <div class="create-fecha-column" data-type="hour">
-        <span id="create-fecha-hour-prev" class="create-fecha-neighbor" aria-hidden="true"></span>
+        <button class="create-fecha-neighbor create-fecha-prev" type="button" aria-label="Anterior hora"><span id="create-fecha-hour-prev" aria-hidden="true"></span></button>
         <div
           id="create-fecha-hour"
           class="create-fecha-display"
           tabindex="0"
-          role="button"
+          role="spinbutton"
           aria-label="Hora. Usá las flechas arriba y abajo para cambiarla"
         ></div>
-        <span id="create-fecha-hour-next" class="create-fecha-neighbor" aria-hidden="true"></span>
+        <button class="create-fecha-neighbor create-fecha-next" type="button" aria-label="Siguiente hora"><span id="create-fecha-hour-next" aria-hidden="true"></span></button>
       </div>
 
       <div class="create-fecha-column" data-type="day">
-        <span id="create-fecha-day-prev" class="create-fecha-neighbor" aria-hidden="true"></span>
+        <button class="create-fecha-neighbor create-fecha-prev" type="button" aria-label="Anterior día"><span id="create-fecha-day-prev" aria-hidden="true"></span></button>
         <div
           id="create-fecha-day"
           class="create-fecha-display"
           tabindex="0"
-          role="button"
+          role="spinbutton"
           aria-label="Día. Usá las flechas arriba y abajo para cambiarlo"
         ></div>
-        <span id="create-fecha-day-next" class="create-fecha-neighbor" aria-hidden="true"></span>
+        <button class="create-fecha-neighbor create-fecha-next" type="button" aria-label="Siguiente día"><span id="create-fecha-day-next" aria-hidden="true"></span></button>
       </div>
 
       <div class="create-fecha-column" data-type="month">
-        <span id="create-fecha-month-prev" class="create-fecha-neighbor" aria-hidden="true"></span>
+        <button class="create-fecha-neighbor create-fecha-prev" type="button" aria-label="Anterior mes"><span id="create-fecha-month-prev" aria-hidden="true"></span></button>
         <div
           id="create-fecha-month"
           class="create-fecha-display"
           tabindex="0"
-          role="button"
+          role="spinbutton"
           aria-label="Mes. Usá las flechas arriba y abajo para cambiarlo"
         ></div>
-        <span id="create-fecha-month-next" class="create-fecha-neighbor" aria-hidden="true"></span>
+        <button class="create-fecha-neighbor create-fecha-next" type="button" aria-label="Siguiente mes"><span id="create-fecha-month-next" aria-hidden="true"></span></button>
       </div>
 
     </div>
@@ -83,7 +84,10 @@ const MONTH_NAMES = [
 ];
 
 
-export function initFecha() {
+export function initFecha(initialValue, { permitirPasadas = false, registrarCambios = true } = {}) {
+  const registrarCambio = (nombre) => {
+    if (registrarCambios) void registrarEvento(nombre, { interfaz: "create_schedule" });
+  };
 
   const picker = document.querySelector("#create-fecha-picker");
   const hourDisplay = document.querySelector("#create-fecha-hour");
@@ -129,16 +133,20 @@ export function initFecha() {
   const currentDay = now.getDate();
 
   const roundedDate = new Date(now);
-  roundedDate.setSeconds(0, 0);
-  roundedDate.setMinutes(
-    Math.ceil(roundedDate.getMinutes() / 30) * 30
-  );
+  roundedDate.setMinutes(Math.floor(now.getMinutes() / 30) * 30 + 30, 0, 0);
+  const draftDate = new Date(initialValue || "");
+  const initialDate = !Number.isNaN(draftDate.getTime()) && (permitirPasadas || draftDate > now)
+    ? draftDate : roundedDate;
 
-  let selectedHour = roundedDate.getHours();
-  let selectedMinute = roundedDate.getMinutes();
-  let selectedDay = roundedDate.getDate();
-  let selectedMonth = roundedDate.getMonth();
-  let selectedYear = roundedDate.getFullYear();
+  const resumenFecha = new Intl.DateTimeFormat("es-AR", {
+    dateStyle: "long", timeStyle: "short", hourCycle: "h23"
+  });
+
+  let selectedHour = initialDate.getHours();
+  let selectedMinute = initialDate.getMinutes();
+  let selectedDay = initialDate.getDate();
+  let selectedMonth = initialDate.getMonth();
+  let selectedYear = initialDate.getFullYear();
 
 
   /* UTILIDADES DE FECHA */
@@ -148,7 +156,7 @@ export function initFecha() {
   }
 
   function getMinimumDay(month, year) {
-    if (year === currentYear && month === currentMonth) {
+    if (!permitirPasadas && year === currentYear && month === currentMonth) {
       return currentDay;
     }
 
@@ -210,6 +218,8 @@ export function initFecha() {
 
     picker.dataset.value =
       `${selectedYear}-${month}-${day}T${hour}:${minute}`;
+
+    picker.dispatchEvent(new Event("change", { bubbles: true }));
   }
 
 
@@ -243,7 +253,19 @@ export function initFecha() {
     monthPrev.textContent = getMonthValue(-1);
     monthNext.textContent = getMonthValue(1);
 
-    yearDisplay.textContent = `Año ${selectedYear}`;
+    yearDisplay.textContent = resumenFecha.format(
+      new Date(selectedYear, selectedMonth, selectedDay, selectedHour, selectedMinute)
+    );
+
+    for (const [element, value, min, max] of [
+      [hourDisplay, selectedHour * 60 + selectedMinute, 0, 1439],
+      [dayDisplay, selectedDay, getMinimumDay(selectedMonth, selectedYear), daysInMonth(selectedYear, selectedMonth)],
+      [monthDisplay, selectedMonth + 1, !permitirPasadas && selectedYear === currentYear ? currentMonth + 1 : 1, 12]
+    ]) {
+      element.setAttribute("aria-valuenow", String(value));
+      element.setAttribute("aria-valuemin", String(min));
+      element.setAttribute("aria-valuemax", String(max));
+    }
 
     hourDisplay.setAttribute("aria-valuetext", hourDisplay.textContent);
     dayDisplay.setAttribute("aria-valuetext", dayDisplay.textContent);
@@ -260,6 +282,7 @@ export function initFecha() {
   /* CAMBIAR HORA */
 
   function changeHour(direction) {
+    registrarCambio("hour_changed");
     let totalMinutes =
       selectedHour * 60 + selectedMinute + direction * 30;
 
@@ -275,6 +298,7 @@ export function initFecha() {
   /* CAMBIAR DÍA */
 
   function changeDay(direction) {
+    registrarCambio("day_changed");
     const minimumDay = getMinimumDay(selectedMonth, selectedYear);
     const maximumDay = daysInMonth(selectedYear, selectedMonth);
 
@@ -292,6 +316,7 @@ export function initFecha() {
   /* CAMBIAR MES Y AÑO */
 
   function changeMonth(direction) {
+    registrarCambio("month_changed");
     let nextMonth = selectedMonth + direction;
     let nextYear = selectedYear;
 
@@ -304,8 +329,8 @@ export function initFecha() {
     }
 
     if (
-      nextYear < currentYear ||
-      (nextYear === currentYear && nextMonth < currentMonth)
+      !permitirPasadas && (nextYear < currentYear ||
+      (nextYear === currentYear && nextMonth < currentMonth))
     ) {
       return;
     }
@@ -320,7 +345,7 @@ export function initFecha() {
 
   /* DESLIZAMIENTO VERTICAL */
 
-  function setupContinuousSwipe(element, onNext, onPrev) {
+  function setupContinuousSwipe(element, onNext, onPrev, analyticsEvent) {
     let lastY = 0;
     let accumulatedDistance = 0;
     let pointerActive = false;
@@ -328,6 +353,7 @@ export function initFecha() {
     const pixelsPerStep = 24;
 
     element.addEventListener("pointerdown", event => {
+      if (event.target.closest("button")) return;
       pointerActive = true;
       lastY = event.clientY;
       accumulatedDistance = 0;
@@ -343,6 +369,9 @@ export function initFecha() {
       const movement = lastY - event.clientY;
       lastY = event.clientY;
       accumulatedDistance += movement;
+      if (Math.abs(accumulatedDistance) >= pixelsPerStep) {
+        registrarCambio(analyticsEvent);
+      }
 
       while (accumulatedDistance >= pixelsPerStep) {
         onNext();
@@ -381,21 +410,29 @@ export function initFecha() {
   setupContinuousSwipe(
     hourColumn,
     () => changeHour(1),
-    () => changeHour(-1)
+    () => changeHour(-1),
+    "hour_swiped"
   );
 
   setupContinuousSwipe(
     dayColumn,
     () => changeDay(1),
-    () => changeDay(-1)
+    () => changeDay(-1),
+    "day_swiped"
   );
 
   setupContinuousSwipe(
     monthColumn,
     () => changeMonth(1),
-    () => changeMonth(-1)
+    () => changeMonth(-1),
+    "month_swiped"
   );
 
+
+  for (const [column, cambiar] of [[hourColumn, changeHour], [dayColumn, changeDay], [monthColumn, changeMonth]]) {
+    column.querySelector(".create-fecha-prev").addEventListener("click", () => cambiar(-1));
+    column.querySelector(".create-fecha-next").addEventListener("click", () => cambiar(1));
+  }
 
   /* TECLADO */
 

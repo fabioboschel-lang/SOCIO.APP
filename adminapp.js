@@ -1,120 +1,43 @@
-import {
-  supabase,
-  authInicializada
-} from "./supabase.js";
+import { authInicializada } from "./supabase.js";
+import { obtenerEventos } from "./home.js";
+import { navigate } from "./navigate.js";
+import { procesarAutorizacionMercadoPago } from "./mpoauthvalidate.js";
 
-import {
-  navigate
-} from "./navigate.js";
-
-import {
-  obtenerUsuarioLocal
-} from "./socioID.js";
-
-import {
-  procesarAutorizacionMercadoPago
-} from "./mpoauthvalidate.js";
-
-
-/* =========================
-   INICIAR APLICACIÓN
-   ========================= */
+const app = document.getElementById("app");
 
 async function iniciarApp() {
+  app.innerHTML = '<main class="home-view"><p class="events-status" role="status">Cargando PassFlow…</p></main>';
 
-  await authInicializada;
+  try {
+    const session = await authInicializada;
+    const feedback = await procesarAutorizacionMercadoPago(session);
+    const userId = session?.user?.id;
 
-  // Procesar primero un posible retorno OAuth de Mercado Pago.
-  // Si la autorización se completa, después continúa la navegación
-  // normal según el estado del usuario y sus eventos.
-  await procesarAutorizacionMercadoPago();
+    if (!userId) {
+      navigate("sesion", feedback);
+      return;
+    }
 
+    if (feedback) {
+      navigate("mercadopago", feedback);
+      return;
+    }
 
-  const userId =
-    obtenerUsuarioLocal();
-
-
-  /* =========================
-     NO HAY USUARIO
-     ========================= */
-
-  if (!userId) {
-
-    navigate("sesion");
-
-    return;
-
+    const eventos = await obtenerEventos(userId);
+    if (eventos.length) {
+      navigate("home", eventos);
+    } else {
+      navigate("create");
+    }
+  } catch {
+    app.innerHTML = `
+      <main class="home-view">
+        <p class="events-status" role="alert">No se pudo cargar el panel.</p>
+        <button type="button" id="startup-retry" class="event-copy-button">Reintentar</button>
+      </main>
+    `;
+    app.querySelector("#startup-retry").addEventListener("click", iniciarApp, { once: true });
   }
-
-
-  /* =========================
-     COMPROBAR EVENTO
-     ========================= */
-
-  const {
-    data: evento,
-    error: eventoError
-  } =
-    await supabase
-      .from("Eventos")
-      .select("nombre")
-      .eq(
-        "ID usuario",
-        userId
-      )
-      .limit(1);
-
-
-  if (eventoError) {
-
-    console.error(
-      "Error comprobando evento:",
-      eventoError
-    );
-
-    return;
-
-  }
-
-
-  /* =========================
-     NO TIENE EVENTO
-     ========================= */
-
-  if (
-    !evento ||
-    evento.length === 0
-  ) {
-
-    navigate("create");
-
-    return;
-
-  }
-
-
-  /* =========================
-     TIENE EVENTO
-     ========================= */
-
-  navigate("home");
-
 }
 
-
-/* =========================
-   INICIAR APLICACIÓN
-   ========================= */
-
-async function arrancarAplicacion() {
-
-  await iniciarApp();
-
-}
-
-
-/* =========================
-   ARRANCAR
-   ========================= */
-
-arrancarAplicacion();
+iniciarApp();
