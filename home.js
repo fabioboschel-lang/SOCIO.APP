@@ -1,5 +1,6 @@
 import { registrarEvento } from "./analytics.js";
 import { supabase } from "./supabase.js";
+import { verificarVentas } from "./estadoVentas.js";
 import { NavigateUX } from "./NAVIGATEUX/navigateUX.js";
 import { GestionUbicacion } from "./GESTIONDESITIOS/ubicacion.js";
 import { GestionTickets } from "./GESTIONDESITIOS/tickets.js";
@@ -10,6 +11,7 @@ export function Home(app, initialEvents, navigate) {
   app.innerHTML = `
     <main class="home-view">
       <header class="home-header">
+        <p class="home-brand">PassFlow</p>
         <h1 class="home-title">Mis eventos</h1>
       </header>
 
@@ -23,7 +25,7 @@ export function Home(app, initialEvents, navigate) {
   `;
 
   cargarHome(app, navigate, initialEvents);
-  NavigateUX(app);
+  NavigateUX(app, "home");
 }
 
 function formatEventDate(value) {
@@ -78,13 +80,19 @@ async function cargarHome(app, navigate, initialEvents) {
   if (!eventsContainer.isConnected) return;
 
   if (!eventos || eventos.length === 0) {
-    eventsStatus.textContent = "No tenés eventos creados.";
+    const crear = document.createElement("button");
+    crear.type = "button";
+    crear.className = "event-copy-button";
+    crear.textContent = "Crear mi primer evento";
+    crear.addEventListener("click", () => navigate("create"));
+    eventsStatus.replaceChildren("No tenés eventos creados.", crear);
     return;
   }
 
   eventsStatus.remove();
 
-  eventos.forEach((evento) => {
+  const verificadores = [];
+  for (const evento of eventos) {
     const card = document.createElement("article");
     card.className = "event-card";
 
@@ -96,8 +104,11 @@ async function cargarHome(app, navigate, initialEvents) {
     if (evento.imagen) {
       image.src = evento.imagen;
       image.addEventListener("error", () => image.remove(), { once: true });
-      card.appendChild(image);
+
     }
+
+    const cabecera = document.createElement("header");
+    cabecera.className = "event-card-header";
 
     const content = document.createElement("div");
     content.className = "event-card-content";
@@ -119,9 +130,16 @@ async function cargarHome(app, navigate, initialEvents) {
 
     metadata.append(date, location);
     content.append(title, metadata);
+    if (evento.imagen) cabecera.append(image);
+    cabecera.append(content);
 
     const management = document.createElement("div");
     management.className = "event-management-grid";
+
+    const gestionarEntradas = () => {
+      void registrarEvento("manage_tickets_click", { interfaz: "home" });
+      GestionTickets(app, evento.id, navigate);
+    };
 
     const managementOptions = [
       {
@@ -132,11 +150,8 @@ async function cargarHome(app, navigate, initialEvents) {
         }
       },
       {
-        label: "Gestionar tickets",
-        action: () => {
-          void registrarEvento("manage_tickets_click", { interfaz: "home" });
-          GestionTickets(app, evento.id, navigate);
-        }
+        label: "Gestionar entradas",
+        action: gestionarEntradas
       },
       {
         label: "Gestionar fechas",
@@ -158,15 +173,6 @@ async function cargarHome(app, navigate, initialEvents) {
 
     const links = document.createElement("div");
     links.className = "event-links";
-
-    const linksHeader = document.createElement("div");
-    linksHeader.className = "event-links-header";
-
-    const linksTitle = document.createElement("h3");
-    linksTitle.className = "event-links-title";
-    linksTitle.textContent = "Compartir evento";
-
-    linksHeader.append(linksTitle);
 
     const linksGrid = document.createElement("div");
     linksGrid.className = "event-links-grid";
@@ -291,7 +297,7 @@ async function cargarHome(app, navigate, initialEvents) {
     });
     scanSection.append(scanLabel, scanLink, scanCopyButton, rotateButton);
     linksGrid.append(purchaseSection, scanSection);
-    links.append(linksHeader, linksGrid);
+    links.append(linksGrid);
 
     const editButton = document.createElement("button");
     editButton.type = "button";
@@ -302,7 +308,83 @@ async function cargarHome(app, navigate, initialEvents) {
       navigate("m2m", evento.id);
     });
 
-    card.append(content, management, links, editButton);
+    management.append(editButton);
+    const tareas = crearVerificador(gestionarEntradas, () => navigate("mercadopago"), refrescar);
+    verificadores.push({ id: String(evento.id), tareas });
+    card.append(
+      cabecera, tareas.elemento,
+      crearGrupo("Administrar evento", management), crearGrupo("Compartir evento", links)
+    );
     eventsContainer.appendChild(card);
-  });
+  }
+  void refrescar();
+
+  async function refrescar() {
+    for (const { tareas } of verificadores) tareas.cargar();
+    const { entradas, pago } = await verificarVentas(eventos);
+    if (!eventsContainer.isConnected) return;
+    for (const { id, tareas } of verificadores) tareas.actualizar(entradas?.has(id) ?? null, pago);
+  }
+}
+
+function crearGrupo(titulo, contenido) {
+  const grupo = document.createElement("details");
+  grupo.className = "event-group";
+  const resumen = document.createElement("summary");
+  resumen.textContent = titulo;
+  grupo.append(resumen, contenido);
+  return grupo;
+}
+
+function crearVerificador(gestionarEntradas, abrirBilletera, reintentar) {
+  const elemento = document.createElement("section");
+  elemento.className = "event-readiness";
+  elemento.innerHTML = `
+    <h3>Prepará la venta</h3>
+    <p class="event-progress" role="status"></p>
+    <ul>
+      <li><span></span><button type="button">Agregar entradas</button></li>
+      <li><span></span><button type="button">Ir a Billetera</button></li>
+    </ul>
+    <button class="event-retry" type="button" hidden>Volver a verificar</button>
+  `;
+  const progreso = elemento.querySelector(".event-progress");
+  const lista = elemento.querySelector("ul");
+  const [filaEntradas, filaPago] = lista.children;
+  filaEntradas.querySelector("button").addEventListener("click", gestionarEntradas);
+  filaPago.querySelector("button").addEventListener("click", abrirBilletera);
+  const retry = elemento.querySelector(".event-retry");
+  retry.addEventListener("click", reintentar);
+
+  function actualizarFila(fila, valor, textos) {
+    fila.dataset.estado = valor === null ? "sin-verificar" : valor ? "completo" : "pendiente";
+    fila.querySelector("span").textContent = textos[fila.dataset.estado];
+    fila.querySelector("button").hidden = valor !== false;
+  }
+
+  return {
+    elemento,
+    cargar() {
+      progreso.textContent = "Verificando entradas y cobros…";
+      lista.hidden = true;
+      retry.hidden = true;
+    },
+    actualizar(entradas, pago) {
+      actualizarFila(filaEntradas, entradas, {
+        completo: "Entradas configuradas", pendiente: "Todavía no hay entradas disponibles",
+        "sin-verificar": "Estado de entradas sin verificar"
+      });
+      actualizarFila(filaPago, pago, {
+        completo: "Medio de cobro conectado", pendiente: "Falta conectar un medio de cobro",
+        "sin-verificar": "Estado de cobros sin verificar"
+      });
+      const desconocido = entradas === null || pago === null;
+      const pendientes = [entradas, pago].filter(valor => valor === false).length;
+      progreso.textContent = desconocido ? "Verificación incompleta" :
+        pendientes === 0 ? "Configuración básica completa" :
+          pendientes === 1 ? "1 paso pendiente" : "2 pasos pendientes";
+      retry.hidden = !desconocido;
+      lista.hidden = false;
+    }
+  };
 }

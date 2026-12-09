@@ -46,7 +46,7 @@ export function NavigateMercadoPago(navigate) {
     </svg>
 
     <span>
-      Mercado Pago
+      Billetera
     </span>
 
   `;

@@ -14,7 +14,7 @@ export function MercadoPago(app, feedback) {
 
       <header class="mercadopago-header">
         <h1 class="mercadopago-title">
-          Cobros de tus eventos
+          Billetera
         </h1>
 
         <p class="mercadopago-intro">
@@ -109,7 +109,7 @@ export function MercadoPago(app, feedback) {
 
   `;
 
-  NavigateUX(app);
+  NavigateUX(app, "mercadopago");
   void registrarEvento("view", { interfaz: "mercadopago" });
 
   const proButton = app.querySelector("#mercadopagoBtn");

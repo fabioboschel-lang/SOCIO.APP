@@ -1,50 +1,47 @@
 :root {
-  --bottom-nav-height: calc(64px + env(safe-area-inset-bottom));
+  --bottom-nav-height: calc(76px + env(safe-area-inset-bottom));
 }
+
+html:has(.navigate-ux) { scroll-padding-bottom: calc(var(--bottom-nav-height) + 12px); }
 
 .navigate-ux {
   position: fixed;
-  inset: auto 0 0;
+  inset: auto max(12px, calc((100% - 370px) / 2)) calc(9px + env(safe-area-inset-bottom));
   z-index: 1000;
   display: flex;
-  height: var(--bottom-nav-height);
-  padding-bottom: env(safe-area-inset-bottom);
-  box-sizing: border-box;
-  background: #0b0b0f;
-  border-top: 1px solid #292934;
+  gap: 5px;
+  min-height: 56px;
+  padding: 5px;
+  border: 1px solid #30372f;
+  border-radius: 17px;
+  background: #17221d;
+  box-shadow: 0 8px 24px rgb(17 28 21 / 20%);
 }
 
 .navigate-ux-item {
   flex: 1;
   min-width: 0;
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px;
-  padding: 0 4px;
+  gap: 8px;
   border: 0;
+  border-radius: 12px;
+  padding: 6px;
   background: transparent;
-  color: #fff;
-  font: 500 12px/1.2 Arial, sans-serif;
+  color: #f1f5ef;
+  font: 650 14px/1.2 system-ui, sans-serif;
   cursor: pointer;
+  transition: color .16s, background-color .16s, transform .16s;
 }
 
-.navigate-ux-icon {
-  width: 22px;
-  height: 22px;
-  flex-shrink: 0;
-}
-
-.navigate-ux-item:hover {
-  background: #191923;
-}
-
-.navigate-ux-item:active {
-  color: #d6b2ff;
-}
-
-.navigate-ux-item:focus-visible {
-  outline: 2px solid #c4b5fd;
-  outline-offset: -4px;
+.navigate-ux-icon { width: 20px; height: 20px; flex: none; }
+.navigate-ux-item:hover { background: #2b3b31; }
+.navigate-ux-item[aria-current="page"] { color: #1c3224; background: #dff2c8; }
+.navigate-ux-item:active { transform: scale(.97); }
+.navigate-ux-item:focus-visible { outline: 2px solid #fff; outline-offset: -4px; }
+.navigate-ux-item[aria-current="page"]:focus-visible { outline-color: #1c3224; }
+@media (prefers-reduced-motion: reduce) {
+  .navigate-ux-item { transition: none; }
+  .navigate-ux-item:active { transform: none; }
 }

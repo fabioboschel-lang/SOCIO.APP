@@ -1,80 +1,25 @@
 import { registrarEvento } from "../analytics.js";
 import { navigate } from "../navigate.js";
-
 import { NavigateHome } from "./navigateHome.js";
-import { NavigateCreate } from "./navigateCreate.js";
 import { NavigateMercadoPago } from "./navigateMercadoPago.js";
 
-
-export function NavigateUX(app) {
-
-
-  /* =========================
-     CONTENEDOR GLOBAL
-     ========================= */
-
-  const navigation =
-    document.createElement("nav");
-
-
-  navigation.className =
-    "navigate-ux";
+export function NavigateUX(app, rutaActiva) {
+  const navigation = document.createElement("nav");
+  navigation.className = "navigate-ux";
   navigation.setAttribute("aria-label", "Navegación principal");
 
+  const home = NavigateHome(() => ir("home", "home_click"));
+  const billetera = NavigateMercadoPago(() => ir("mercadopago", "mercadopago_click"));
+  (rutaActiva === "home" ? home : billetera).setAttribute("aria-current", "page");
 
-  /* =========================
-     CONTENEDORES
-     ========================= */
+  function ir(ruta, evento) {
+    if (ruta === rutaActiva) return;
+    void registrarEvento(evento, { interfaz: "navigation" });
+    navigate(ruta);
+    window.scrollTo(0, 0);
+  }
 
-  const home =
-    NavigateHome((...args) => {
-      void registrarEvento("home_click", { interfaz: "navigation" });
-      return navigate(...args);
-    });
-
-
-  const create =
-    NavigateCreate((...args) => {
-      void registrarEvento("create_click", { interfaz: "navigation" });
-      return navigate(...args);
-    });
-
-
-  const mercadopago =
-    NavigateMercadoPago((...args) => {
-      void registrarEvento("mercadopago_click", { interfaz: "navigation" });
-      return navigate(...args);
-    });
-
-
-  /* =========================
-     AGREGAR CONTENEDORES
-     ========================= */
-
-  navigation.appendChild(
-    home
-  );
-
-
-  navigation.appendChild(
-    create
-  );
-
-
-  navigation.appendChild(
-    mercadopago
-  );
-
-
-  /* =========================
-     AGREGAR NAVEGACIÓN
-     ========================= */
-
-  app.appendChild(
-    navigation
-  );
-
-
+  navigation.append(home, billetera);
+  app.appendChild(navigation);
   return navigation;
-
 }
