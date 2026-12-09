@@ -6,6 +6,33 @@ import { GestionUbicacion } from "./GESTIONDESITIOS/ubicacion.js";
 import { GestionTickets } from "./GESTIONDESITIOS/tickets.js";
 import { GestionFechas } from "./GESTIONDESITIOS/fechas.js";
 
+const iconos = {
+  editar: '<path d="m4 16-1 5 5-1L20 8l-4-4L4 16Zm10-10 4 4"/>',
+  entradas: '<path d="M3 7h18v3a2 2 0 0 0 0 4v3H3v-3a2 2 0 0 0 0-4V7Z"/><path d="M15 7v2m0 2v2m0 2v2"/>',
+  fecha: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/>',
+  lugar: '<path d="M20 10c0 6-8 11-8 11S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/>',
+  venta: '<path d="M4 8h16l-1 12H5L4 8Zm5 1V6a3 3 0 0 1 6 0v3"/>',
+  escaneo: '<path d="M3 8V3h5m8 0h5v5m0 8v5h-5M8 21H3v-5m5-4h8"/>',
+  copiar: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 5V4a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h1"/>',
+  listo: '<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',
+  billetera: '<rect x="3" y="6" width="18" height="14" rx="2"/><path d="M3 10h18m-6 5h2"/>',
+  aviso: '<circle cx="12" cy="12" r="9"/><path d="M12 8v4m0 4h.01"/>'
+};
+
+function icono(nombre) {
+  return `<svg class="event-icon" viewBox="0 0 24 24" width="20" height="20"
+    fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"
+    stroke-linejoin="round" aria-hidden="true">${iconos[nombre]}</svg>`;
+}
+
+function rotular(control, dibujo, texto) {
+  control.innerHTML = icono(dibujo);
+  if (!texto) return;
+  const etiqueta = document.createElement("span");
+  etiqueta.textContent = texto;
+  control.append(etiqueta);
+}
+
 export function Home(app, initialEvents, navigate) {
   void registrarEvento("view", { interfaz: "home" });
   app.innerHTML = `
@@ -35,7 +62,8 @@ function formatEventDate(value) {
 
   return date.toLocaleString("es-AR", {
     dateStyle: "long",
-    timeStyle: "short"
+    timeStyle: "short",
+    hourCycle: "h23"
   });
 }
 
@@ -104,7 +132,6 @@ async function cargarHome(app, navigate, initialEvents) {
     if (evento.imagen) {
       image.src = evento.imagen;
       image.addEventListener("error", () => image.remove(), { once: true });
-
     }
 
     const cabecera = document.createElement("header");
@@ -122,11 +149,11 @@ async function cargarHome(app, navigate, initialEvents) {
 
     const date = document.createElement("p");
     date.className = "event-card-date";
-    date.textContent = formatEventDate(evento.fecha);
+    rotular(date, "fecha", formatEventDate(evento.fecha));
 
     const location = document.createElement("p");
     location.className = "event-card-location";
-    location.textContent = evento.ubicacion || "Ubicación sin definir";
+    rotular(location, "lugar", evento.ubicacion || "Ubicación sin definir");
 
     metadata.append(date, location);
     content.append(title, metadata);
@@ -135,6 +162,8 @@ async function cargarHome(app, navigate, initialEvents) {
 
     const management = document.createElement("div");
     management.className = "event-management-grid";
+    management.setAttribute("role", "group");
+    management.setAttribute("aria-label", "Administrar evento");
 
     const gestionarEntradas = () => {
       void registrarEvento("manage_tickets_click", { interfaz: "home" });
@@ -143,18 +172,18 @@ async function cargarHome(app, navigate, initialEvents) {
 
     const managementOptions = [
       {
-        label: "Gestionar ubicación",
+        label: "Ubicación", accesible: "Gestionar ubicación", dibujo: "lugar",
         action: () => {
           void registrarEvento("manage_location_click", { interfaz: "home" });
           GestionUbicacion(app, evento.id, navigate);
         }
       },
       {
-        label: "Gestionar entradas",
+        label: "Entradas", accesible: "Gestionar entradas", dibujo: "entradas",
         action: gestionarEntradas
       },
       {
-        label: "Gestionar fechas",
+        label: "Fecha", accesible: "Gestionar fecha", dibujo: "fecha",
         action: () => {
           void registrarEvento("manage_date_click", { interfaz: "home" });
           GestionFechas(app, evento.id, navigate);
@@ -166,23 +195,30 @@ async function cargarHome(app, navigate, initialEvents) {
       const button = document.createElement("button");
       button.type = "button";
       button.className = "event-management-button";
-      button.textContent = option.label;
+      rotular(button, option.dibujo, option.label);
+      button.setAttribute("aria-label", option.accesible);
       button.addEventListener("click", option.action);
       management.appendChild(button);
     });
 
-    const links = document.createElement("div");
-    links.className = "event-links";
-
     const linksGrid = document.createElement("div");
     linksGrid.className = "event-links-grid";
+    linksGrid.setAttribute("role", "group");
+    linksGrid.setAttribute("aria-label", "Compartir evento");
+    const estadoCopia = document.createElement("span");
+    estadoCopia.className = "event-copy-status";
+    estadoCopia.setAttribute("role", "status");
+
+    function indicarCopia(boton, dibujo, mensaje) {
+      rotular(boton, dibujo);
+      boton.setAttribute("aria-label", mensaje);
+      boton.title = mensaje;
+      estadoCopia.textContent = mensaje;
+    }
+
 
     const purchaseSection = document.createElement("div");
     purchaseSection.className = "event-link-section";
-
-    const purchaseLabel = document.createElement("h4");
-    purchaseLabel.className = "event-link-heading";
-    purchaseLabel.textContent = "Página de venta";
 
     const purchaseLink = document.createElement("a");
     purchaseLink.className = "event-link";
@@ -190,52 +226,47 @@ async function cargarHome(app, navigate, initialEvents) {
     purchaseLink.addEventListener("click", () => {
       void registrarEvento("purchase_link_click", { interfaz: "home" });
     });
-    purchaseLink.textContent = "Abrir página de venta";
+    rotular(purchaseLink, "venta", "Venta");
+    purchaseLink.setAttribute("aria-label", "Abrir página de venta");
     purchaseLink.target = "_blank";
     purchaseLink.rel = "noopener noreferrer";
 
     const purchaseCopyButton = document.createElement("button");
     purchaseCopyButton.type = "button";
     purchaseCopyButton.className = "event-copy-button";
-    purchaseCopyButton.textContent = "Copiar enlace";
+    rotular(purchaseCopyButton, "copiar", "");
     purchaseCopyButton.setAttribute("aria-label", "Copiar enlace de página de venta");
+    purchaseCopyButton.title = "Copiar enlace de página de venta";
     purchaseCopyButton.addEventListener("click", async () => {
       void registrarEvento("purchase_copy_click", { interfaz: "home" });
       try {
         await navigator.clipboard.writeText(purchaseLink.href);
         void registrarEvento("purchase_copied", { interfaz: "home" });
-        purchaseCopyButton.textContent = "¡Copiado!";
-        purchaseCopyButton.setAttribute("aria-label", "Enlace de página de venta copiado");
+        indicarCopia(purchaseCopyButton, "listo", "Enlace de página de venta copiado");
       } catch (error) {
         console.error("Error copiando el enlace de venta:", error);
-        purchaseCopyButton.textContent = "No se pudo copiar";
-        purchaseCopyButton.setAttribute("aria-label", "Reintentar copiar enlace de página de venta");
+        indicarCopia(purchaseCopyButton, "aviso", "Reintentar copiar enlace de página de venta");
       }
     });
 
-    purchaseSection.append(purchaseLabel, purchaseLink, purchaseCopyButton);
+    purchaseSection.append(purchaseLink, purchaseCopyButton);
 
     const scanSection = document.createElement("div");
     scanSection.className = "event-link-section";
 
-    const scanLabel = document.createElement("h4");
-    scanLabel.className = "event-link-heading";
-    scanLabel.textContent = "Enlace de escaneo";
-
     const scanLink = document.createElement("a");
     scanLink.className = "event-link";
     const scanBase = "https://qr.passflow.space/?evento=" + encodeURIComponent(evento.id);
-    let scanUrl = "";
-    async function getScanUrl(rotate = false) {
+    async function getScanUrl() {
       const { data: sessionData } = await supabase.auth.getSession();
       const accessToken = sessionData.session?.access_token;
       if (!accessToken) throw new Error("Sesión requerida");
       const { data, error } = await supabase.functions.invoke("validate-ticket", {
-        body: { action: rotate ? "rotate" : "key", eventid: String(evento.id) },
+        body: { action: "key", eventid: String(evento.id) },
         headers: { Authorization: "Bearer " + accessToken }
       });
       if (error || !data?.key) throw new Error("No se pudo generar el enlace");
-      scanUrl = scanBase + "#clave=" + encodeURIComponent(data.key);
+      const scanUrl = scanBase + "#clave=" + encodeURIComponent(data.key);
       scanLink.href = scanUrl;
       return scanUrl;
     }
@@ -250,70 +281,52 @@ async function cargarHome(app, navigate, initialEvents) {
         else window.location.assign(url);
       } catch {
         if (popup) popup.close();
-        scanLink.textContent = "No se pudo abrir. Reintentar";
+        rotular(scanLink, "escaneo", "Reintentar escáner");
       }
     });
     scanLink.addEventListener("click", () => {
       void registrarEvento("scan_link_click", { interfaz: "home" });
     });
-    scanLink.textContent = "Abrir escáner";
+    rotular(scanLink, "escaneo", "Escáner");
+    scanLink.setAttribute("aria-label", "Abrir escáner");
     scanLink.target = "_blank";
     scanLink.rel = "noopener noreferrer";
 
     const scanCopyButton = document.createElement("button");
     scanCopyButton.type = "button";
     scanCopyButton.className = "event-copy-button";
-    scanCopyButton.textContent = "Copiar enlace";
+    rotular(scanCopyButton, "copiar", "");
     scanCopyButton.setAttribute("aria-label", "Copiar enlace de escáner");
+    scanCopyButton.title = "Copiar enlace de escáner";
     scanCopyButton.addEventListener("click", async () => {
       void registrarEvento("scan_copy_click", { interfaz: "home" });
       try {
         await navigator.clipboard.writeText(await getScanUrl());
         void registrarEvento("scan_copied", { interfaz: "home" });
-        scanCopyButton.textContent = "¡Copiado!";
-        scanCopyButton.setAttribute("aria-label", "Enlace de escáner copiado");
+        indicarCopia(scanCopyButton, "listo", "Enlace de escáner copiado");
       } catch (error) {
         console.error("Error copiando el enlace de escaneo:", error);
-        scanCopyButton.textContent = "No se pudo copiar";
-        scanCopyButton.setAttribute("aria-label", "Reintentar copiar enlace de escáner");
+        indicarCopia(scanCopyButton, "aviso", "Reintentar copiar enlace de escáner");
       }
     });
 
-    const rotateButton = document.createElement("button");
-    rotateButton.type = "button";
-    rotateButton.className = "event-copy-button";
-    rotateButton.textContent = "Renovar enlace";
-    rotateButton.addEventListener("click", async () => {
-      if (!confirm("¿Invalidar el enlace anterior de escaneo?")) return;
-      rotateButton.disabled = true;
-      try {
-        await getScanUrl(true);
-        rotateButton.textContent = "Enlace renovado";
-      } catch {
-        rotateButton.textContent = "No se pudo renovar";
-      } finally {
-        rotateButton.disabled = false;
-      }
-    });
-    scanSection.append(scanLabel, scanLink, scanCopyButton, rotateButton);
-    linksGrid.append(purchaseSection, scanSection);
-    links.append(linksGrid);
+    scanSection.append(scanLink, scanCopyButton);
+    linksGrid.append(purchaseSection, scanSection, estadoCopia);
 
     const editButton = document.createElement("button");
     editButton.type = "button";
     editButton.className = "event-edit-button";
-    editButton.textContent = "Editar diseño y visualización";
+    rotular(editButton, "editar", "Editar diseño");
     editButton.addEventListener("click", () => {
       void registrarEvento("edit_click", { interfaz: "home" });
       navigate("m2m", evento.id);
     });
 
-    management.append(editButton);
+    cabecera.append(editButton);
     const tareas = crearVerificador(gestionarEntradas, () => navigate("mercadopago"), refrescar);
     verificadores.push({ id: String(evento.id), tareas });
     card.append(
-      cabecera, tareas.elemento,
-      crearGrupo("Administrar evento", management), crearGrupo("Compartir evento", links)
+      cabecera, tareas.elemento, management, linksGrid
     );
     eventsContainer.appendChild(card);
   }
@@ -327,28 +340,21 @@ async function cargarHome(app, navigate, initialEvents) {
   }
 }
 
-function crearGrupo(titulo, contenido) {
-  const grupo = document.createElement("details");
-  grupo.className = "event-group";
-  const resumen = document.createElement("summary");
-  resumen.textContent = titulo;
-  grupo.append(resumen, contenido);
-  return grupo;
-}
-
 function crearVerificador(gestionarEntradas, abrirBilletera, reintentar) {
   const elemento = document.createElement("section");
   elemento.className = "event-readiness";
   elemento.innerHTML = `
-    <h3>Prepará la venta</h3>
-    <p class="event-progress" role="status"></p>
+    <div class="event-readiness-heading" role="status">
+      <span class="event-readiness-icon"></span><strong class="event-progress"></strong>
+    </div>
     <ul>
-      <li><span></span><button type="button">Agregar entradas</button></li>
-      <li><span></span><button type="button">Ir a Billetera</button></li>
+      <li><span>Entradas</span><button type="button">Agregar entradas</button></li>
+      <li><span>Cobros</span><button type="button">Ir a Billetera</button></li>
     </ul>
     <button class="event-retry" type="button" hidden>Volver a verificar</button>
   `;
   const progreso = elemento.querySelector(".event-progress");
+  const marca = elemento.querySelector(".event-readiness-icon");
   const lista = elemento.querySelector("ul");
   const [filaEntradas, filaPago] = lista.children;
   filaEntradas.querySelector("button").addEventListener("click", gestionarEntradas);
@@ -356,35 +362,34 @@ function crearVerificador(gestionarEntradas, abrirBilletera, reintentar) {
   const retry = elemento.querySelector(".event-retry");
   retry.addEventListener("click", reintentar);
 
-  function actualizarFila(fila, valor, textos) {
-    fila.dataset.estado = valor === null ? "sin-verificar" : valor ? "completo" : "pendiente";
-    fila.querySelector("span").textContent = textos[fila.dataset.estado];
+  function actualizarFila(fila, valor, pendiente, sinVerificar) {
+    fila.hidden = valor === true;
+    fila.querySelector("span").textContent = valor === null ? sinVerificar : pendiente;
     fila.querySelector("button").hidden = valor !== false;
+  }
+
+  function mostrarEstado(estado, texto) {
+    elemento.dataset.estado = estado;
+    marca.innerHTML = icono(estado === "listo" ? "listo" : "aviso");
+    progreso.textContent = texto;
   }
 
   return {
     elemento,
     cargar() {
-      progreso.textContent = "Verificando entradas y cobros…";
+      mostrarEstado("cargando", "Verificando la venta…");
       lista.hidden = true;
       retry.hidden = true;
     },
     actualizar(entradas, pago) {
-      actualizarFila(filaEntradas, entradas, {
-        completo: "Entradas configuradas", pendiente: "Todavía no hay entradas disponibles",
-        "sin-verificar": "Estado de entradas sin verificar"
-      });
-      actualizarFila(filaPago, pago, {
-        completo: "Medio de cobro conectado", pendiente: "Falta conectar un medio de cobro",
-        "sin-verificar": "Estado de cobros sin verificar"
-      });
+      actualizarFila(filaEntradas, entradas, "Faltan entradas", "Entradas sin verificar");
+      actualizarFila(filaPago, pago, "Falta un medio de cobro", "Cobros sin verificar");
+      const listo = entradas === true && pago === true;
       const desconocido = entradas === null || pago === null;
-      const pendientes = [entradas, pago].filter(valor => valor === false).length;
-      progreso.textContent = desconocido ? "Verificación incompleta" :
-        pendientes === 0 ? "Configuración básica completa" :
-          pendientes === 1 ? "1 paso pendiente" : "2 pasos pendientes";
+      mostrarEstado(listo ? "listo" : "pendiente",
+        listo ? "Listo para vender" : desconocido ? "Verificación incompleta" : "Prepará la venta");
       retry.hidden = !desconocido;
-      lista.hidden = false;
+      lista.hidden = listo;
     }
   };
 }
