@@ -1,3 +1,4 @@
+import { registrarEvento } from "../analytics.js";
 /*
 ============================================================
 LÓGICA DEL ALTERNADOR DE VISTAS
@@ -68,6 +69,7 @@ export function inicializarAlternador() {
 
     transicionando = true;
     const edicionVisible = edicion.style.display === "block";
+    void registrarEvento(edicionVisible ? "preview_open" : "edit_open", { interfaz: "editor" });
     const vistaActual = edicionVisible ? edicion : visualizacion;
     const vistaNueva = edicionVisible ? visualizacion : edicion;
 

@@ -1,3 +1,4 @@
+import { registrarEvento } from "./analytics.js";
 import { supabase } from "./supabase.js";
 
 const PENDING_KEY = "mp_oauth_pendiente";
@@ -76,5 +77,6 @@ export async function procesarAutorizacionMercadoPago(session) {
     return fallo;
   }
 
+  void registrarEvento(esCheckoutApi ? "connected_api" : "connected_pro", { interfaz: "mercadopago" });
   return { message: "Se conectó tu cuenta de Mercado Pago." };
 }

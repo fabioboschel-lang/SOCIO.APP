@@ -1,3 +1,4 @@
+import { registrarEvento } from "./analytics.js";
 import { NavigateUX } from "./NAVIGATEUX/navigateUX.js";
 import { guardarAutorizacionMercadoPago } from "./mpoauthvalidate.js";
 import { supabase } from "./supabase.js";
@@ -109,6 +110,7 @@ export function MercadoPago(app, feedback) {
   `;
 
   NavigateUX(app);
+  void registrarEvento("view", { interfaz: "mercadopago" });
 
   const proButton = app.querySelector("#mercadopagoBtn");
   const apiButton = app.querySelector("#mercadopagoCheckoutApiBtn");
@@ -125,6 +127,7 @@ export function MercadoPago(app, feedback) {
 
   async function iniciar(flow) {
     if (proButton.disabled) return;
+    void registrarEvento(flow === "pro" ? "authorize_pro_click" : "authorize_api_click", { interfaz: "mercadopago" });
     proButton.disabled = true;
     apiButton.disabled = true;
     status.textContent = "Redirigiendo a Mercado Pago…";

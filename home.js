@@ -1,3 +1,4 @@
+import { registrarEvento } from "./analytics.js";
 import { supabase } from "./supabase.js";
 import { NavigateUX } from "./NAVIGATEUX/navigateUX.js";
 import { GestionUbicacion } from "./GESTIONDESITIOS/ubicacion.js";
@@ -5,6 +6,7 @@ import { GestionTickets } from "./GESTIONDESITIOS/tickets.js";
 import { GestionFechas } from "./GESTIONDESITIOS/fechas.js";
 
 export function Home(app, initialEvents, navigate) {
+  void registrarEvento("view", { interfaz: "home" });
   app.innerHTML = `
     <main class="home-view">
       <header class="home-header">
@@ -124,15 +126,24 @@ async function cargarHome(app, navigate, initialEvents) {
     const managementOptions = [
       {
         label: "Gestionar ubicación",
-        action: () => GestionUbicacion(app, evento.id, navigate)
+        action: () => {
+          void registrarEvento("manage_location_click", { interfaz: "home" });
+          GestionUbicacion(app, evento.id, navigate);
+        }
       },
       {
         label: "Gestionar tickets",
-        action: () => GestionTickets(app, evento.id, navigate)
+        action: () => {
+          void registrarEvento("manage_tickets_click", { interfaz: "home" });
+          GestionTickets(app, evento.id, navigate);
+        }
       },
       {
         label: "Gestionar fechas",
-        action: () => GestionFechas(app, evento.id, navigate)
+        action: () => {
+          void registrarEvento("manage_date_click", { interfaz: "home" });
+          GestionFechas(app, evento.id, navigate);
+        }
       }
     ];
 
@@ -170,6 +181,9 @@ async function cargarHome(app, navigate, initialEvents) {
     const purchaseLink = document.createElement("a");
     purchaseLink.className = "event-link";
     purchaseLink.href = "https://fabioboschel-lang.github.io/eventos/#/evento/" + encodeURIComponent(evento.id);
+    purchaseLink.addEventListener("click", () => {
+      void registrarEvento("purchase_link_click", { interfaz: "home" });
+    });
     purchaseLink.textContent = "Abrir página de venta";
     purchaseLink.target = "_blank";
     purchaseLink.rel = "noopener noreferrer";
@@ -180,8 +194,10 @@ async function cargarHome(app, navigate, initialEvents) {
     purchaseCopyButton.textContent = "Copiar enlace";
     purchaseCopyButton.setAttribute("aria-label", "Copiar enlace de página de venta");
     purchaseCopyButton.addEventListener("click", async () => {
+      void registrarEvento("purchase_copy_click", { interfaz: "home" });
       try {
         await navigator.clipboard.writeText(purchaseLink.href);
+        void registrarEvento("purchase_copied", { interfaz: "home" });
         purchaseCopyButton.textContent = "¡Copiado!";
         purchaseCopyButton.setAttribute("aria-label", "Enlace de página de venta copiado");
       } catch (error) {
@@ -203,6 +219,9 @@ async function cargarHome(app, navigate, initialEvents) {
     const scanLink = document.createElement("a");
     scanLink.className = "event-link";
     scanLink.href = "https://fabioboschel-lang.github.io/ValidarTickets/?evento=" + encodeURIComponent(evento.id);
+    scanLink.addEventListener("click", () => {
+      void registrarEvento("scan_link_click", { interfaz: "home" });
+    });
     scanLink.textContent = "Abrir escáner";
     scanLink.target = "_blank";
     scanLink.rel = "noopener noreferrer";
@@ -213,8 +232,10 @@ async function cargarHome(app, navigate, initialEvents) {
     scanCopyButton.textContent = "Copiar enlace";
     scanCopyButton.setAttribute("aria-label", "Copiar enlace de escáner");
     scanCopyButton.addEventListener("click", async () => {
+      void registrarEvento("scan_copy_click", { interfaz: "home" });
       try {
         await navigator.clipboard.writeText(scanLink.href);
+        void registrarEvento("scan_copied", { interfaz: "home" });
         scanCopyButton.textContent = "¡Copiado!";
         scanCopyButton.setAttribute("aria-label", "Enlace de escáner copiado");
       } catch (error) {
@@ -232,7 +253,10 @@ async function cargarHome(app, navigate, initialEvents) {
     editButton.type = "button";
     editButton.className = "event-edit-button";
     editButton.textContent = "Editar diseño y visualización";
-    editButton.addEventListener("click", () => navigate("m2m", evento.id));
+    editButton.addEventListener("click", () => {
+      void registrarEvento("edit_click", { interfaz: "home" });
+      navigate("m2m", evento.id);
+    });
 
     card.append(content, management, links, editButton);
     eventsContainer.appendChild(card);

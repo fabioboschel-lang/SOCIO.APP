@@ -1,3 +1,4 @@
+import { registrarEvento } from "../analytics.js";
 import { supabase } from "../supabase.js";
 import { preciohtml } from "../RECICLAJE/CREATE/precio.js";
 
@@ -23,12 +24,19 @@ export async function GestionTickets(app, eventId, navigate) {
   const saveButton = app.querySelector("#gestion-save");
   const content = app.querySelector("#gestion-content");
   const capacityInput = app.querySelector("#create-capacidad");
+  capacityInput.addEventListener("input", () => {
+    void registrarEvento("capacity_changed", { interfaz: "manage_tickets" });
+  });
   const ticketList = app.querySelector("#create-ticket-list");
   const addButton = app.querySelector("#create-add-ticket");
   const errorMessage = app.querySelector("#gestion-error");
   const template = ticketList.querySelector(".create-ticket-card").cloneNode(true);
 
-  backButton.addEventListener("click", () => navigate("home"));
+  void registrarEvento("view", { interfaz: "manage_tickets" });
+  backButton.addEventListener("click", () => {
+    void registrarEvento("back_click", { interfaz: "manage_tickets" });
+    navigate("home");
+  });
 
   function showError(message) {
     errorMessage.textContent = message;
@@ -57,8 +65,17 @@ export async function GestionTickets(app, eventId, navigate) {
     card.querySelector(".create-ticket-number").textContent = `Entrada ${index + 1}`;
 
     const nameInput = card.querySelector(".create-ticket-name");
+    nameInput.addEventListener("input", () => {
+      void registrarEvento("ticket_name_changed", { interfaz: "manage_tickets" });
+    });
     const priceInput = card.querySelector(".create-ticket-price");
+    priceInput.addEventListener("input", () => {
+      void registrarEvento("ticket_price_changed", { interfaz: "manage_tickets" });
+    });
     const limitInput = card.querySelector(".create-ticket-limit");
+    limitInput.addEventListener("input", () => {
+      void registrarEvento("ticket_limit_changed", { interfaz: "manage_tickets" });
+    });
     const limitContainer = card.querySelector(".create-ticket-limit-input");
     const radios = [...card.querySelectorAll(".create-ticket-limit-mode")];
     const removeButton = card.querySelector(".create-ticket-remove");
@@ -80,12 +97,14 @@ export async function GestionTickets(app, eventId, navigate) {
 
     radios.forEach((radio) => {
       radio.addEventListener("change", () => {
+        void registrarEvento("limit_mode_changed", { interfaz: "manage_tickets" });
         limitContainer.hidden = radio.value !== "limited";
       });
     });
 
     removeButton.hidden = false;
     removeButton.addEventListener("click", () => {
+      void registrarEvento("ticket_remove", { interfaz: "manage_tickets" });
       if (ticketList.children.length <= 1) return;
       card.remove();
       renumberCards();
@@ -127,6 +146,7 @@ export async function GestionTickets(app, eventId, navigate) {
   }
 
   addButton.addEventListener("click", () => {
+    void registrarEvento("ticket_add", { interfaz: "manage_tickets" });
     const card = template.cloneNode(true);
     configureCard(card, ticketList.children.length);
     ticketList.appendChild(card);
@@ -176,6 +196,7 @@ export async function GestionTickets(app, eventId, navigate) {
   saveButton.textContent = "Guardar cambios";
 
   saveButton.addEventListener("click", async () => {
+    void registrarEvento("save_click", { interfaz: "manage_tickets" });
     clearError();
 
     const capacity = Number(capacityInput.value);
@@ -357,6 +378,7 @@ export async function GestionTickets(app, eventId, navigate) {
         removedIds.forEach((id) => savedTickets.delete(id));
       }
 
+      void registrarEvento("saved", { interfaz: "manage_tickets" });
       if (saveButton.isConnected) alert("Capacidad y tipos de entrada guardados correctamente.");
     } catch (error) {
       console.error("Error guardando tickets:", error);

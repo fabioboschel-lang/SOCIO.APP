@@ -1,3 +1,4 @@
+import { registrarEvento } from "../analytics.js";
 import { obtenerUsuarioLocal } from "../socioID.js";
 import { cargarDatos } from "./cargardatos.js";
 import { supabase } from "../supabase.js";
@@ -27,12 +28,16 @@ export function m2m(app, eventId, navigate) {
   const saveStatus = app.querySelector("#m2m-save-status");
   const controls = app.querySelector("#selectorColores");
   const cleanAlternator = inicializarAlternador();
+  void registrarEvento("view", { interfaz: "editor" });
 
-  back.addEventListener("click", () => navigate("home"));
+  back.addEventListener("click", () => {
+    void registrarEvento("back_click", { interfaz: "editor" });
+    navigate("home");
+  });
   const fields = [
-    { name: "colorFondo", column: "color de fondo", apply: previsualizarColorFondo },
-    { name: "tipografia", column: "tipografia", apply: previsualizarTipografia },
-    { name: "estetica", column: "planilla", apply: previsualizarPlanilla }
+    { name: "colorFondo", analyticsEvent: "color_changed", column: "color de fondo", apply: previsualizarColorFondo },
+    { name: "tipografia", analyticsEvent: "font_changed", column: "tipografia", apply: previsualizarTipografia },
+    { name: "estetica", analyticsEvent: "layout_changed", column: "planilla", apply: previsualizarPlanilla }
   ];
 
   function setEditingEnabled(enabled) {
@@ -66,7 +71,7 @@ export function m2m(app, eventId, navigate) {
       }
       if (!back.isConnected) return;
 
-      for (const { name, column, apply } of fields) {
+      for (const { name, column, apply, analyticsEvent } of fields) {
         const savedValue = style?.[column];
         const value = column === "planilla"
           ? ({ 1: "clasica", 2: "simple", 3: "moderna" }[savedValue] ?? savedValue)
@@ -75,6 +80,7 @@ export function m2m(app, eventId, navigate) {
         for (const option of controls.querySelectorAll(`input[name="${name}"]`)) {
           option.checked = option.value === value;
           option.addEventListener("change", () => {
+            void registrarEvento(analyticsEvent, { interfaz: "editor" });
             apply(option.value);
             saveStatus.textContent = "";
           });
@@ -84,6 +90,7 @@ export function m2m(app, eventId, navigate) {
 
       saveButton.addEventListener("click", async () => {
         if (saveButton.disabled) return;
+        void registrarEvento("save_click", { interfaz: "editor" });
 
         const changes = {};
         for (const { name, column } of fields) {
@@ -111,6 +118,7 @@ export function m2m(app, eventId, navigate) {
           insertUnconfirmed = false;
           style = { ...style, ...changes };
           saveStatus.textContent = "Personalización guardada.";
+          void registrarEvento("saved", { interfaz: "editor" });
         } catch (error) {
           console.error("Error guardando la personalización:", error);
           saveStatus.textContent = insertUnconfirmed

@@ -1,3 +1,4 @@
+import { registrarEvento } from "../analytics.js";
 import { navigate } from "../navigate.js";
 
 import { NavigateHome } from "./navigateHome.js";
@@ -26,15 +27,24 @@ export function NavigateUX(app) {
      ========================= */
 
   const home =
-    NavigateHome(navigate);
+    NavigateHome((...args) => {
+      void registrarEvento("home_click", { interfaz: "navigation" });
+      return navigate(...args);
+    });
 
 
   const create =
-    NavigateCreate(navigate);
+    NavigateCreate((...args) => {
+      void registrarEvento("create_click", { interfaz: "navigation" });
+      return navigate(...args);
+    });
 
 
   const mercadopago =
-    NavigateMercadoPago(navigate);
+    NavigateMercadoPago((...args) => {
+      void registrarEvento("mercadopago_click", { interfaz: "navigation" });
+      return navigate(...args);
+    });
 
 
   /* =========================

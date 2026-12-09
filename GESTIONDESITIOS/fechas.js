@@ -1,3 +1,4 @@
+import { registrarEvento } from "../analytics.js";
 import { supabase } from "../supabase.js";
 
 function toLocalDateTime(value) {
@@ -38,7 +39,11 @@ export async function GestionFechas(app, eventId, navigate) {
   const saveButton = app.querySelector("#gestion-save");
   const errorMessage = app.querySelector("#gestion-error");
   const backButton = app.querySelector("#gestion-back");
-  backButton.addEventListener("click", () => navigate("home"));
+  void registrarEvento("view", { interfaz: "manage_date" });
+  backButton.addEventListener("click", () => {
+    void registrarEvento("back_click", { interfaz: "manage_date" });
+    navigate("home");
+  });
 
   const { data: authData, error: authError } = await supabase.auth.getUser();
   if (!saveButton.isConnected) return;
@@ -67,10 +72,17 @@ export async function GestionFechas(app, eventId, navigate) {
 
   input.value = evento.fecha ? toLocalDateTime(evento.fecha) : "";
   input.disabled = false;
+  input.addEventListener("click", () => {
+    void registrarEvento("field_click", { interfaz: "manage_date" });
+  });
+  input.addEventListener("input", () => {
+    void registrarEvento("field_changed", { interfaz: "manage_date" });
+  });
   saveButton.disabled = false;
   saveButton.textContent = "Guardar cambios";
 
   saveButton.addEventListener("click", async () => {
+    void registrarEvento("save_click", { interfaz: "manage_date" });
     if (!input.value) {
       errorMessage.textContent = "Seleccioná una fecha y hora.";
       errorMessage.hidden = false;
@@ -106,6 +118,7 @@ export async function GestionFechas(app, eventId, navigate) {
 
       if (!saveButton.isConnected) return;
       alert("Fecha actualizada correctamente.");
+      void registrarEvento("saved", { interfaz: "manage_date" });
       navigate("home");
     } catch (saveError) {
       console.error("Error actualizando fecha:", saveError);

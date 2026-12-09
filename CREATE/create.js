@@ -1,3 +1,4 @@
+import { registrarEvento } from "../analytics.js";
 // CREATE/create.js
 
 import { navigate } from "../navigate.js";
@@ -20,6 +21,7 @@ import {
 
 
 export function Create(app) {
+  const analyticsSteps = ["create_name", "create_schedule", "create_image"];
 
   const userId = obtenerUsuarioLocal();
   const draftKey = userId ? `passflow-event-draft-${userId}` : null;
@@ -228,11 +230,13 @@ export function Create(app) {
   const checkButton = app.querySelector("#create-check");
   const restartButton = app.querySelector("#create-restart");
   checkButton.addEventListener("click", () => {
+    void registrarEvento("check_publication_click", { interfaz: "create_image" });
     publicationReviewed = true;
     saveDraft();
     navigate("home");
   });
   restartButton.addEventListener("click", () => {
+    void registrarEvento("restart_click", { interfaz: "create_image" });
     clearDraft();
     navigate("create");
   });
@@ -267,8 +271,20 @@ export function Create(app) {
   nameInput.value = typeof draft?.name === "string" ? draft.name : "";
   locationInput.value = typeof draft?.location === "string" ? draft.location : "";
   initFecha(draft?.date);
+  nameInput.addEventListener("click", () => {
+    void registrarEvento("name_click", { interfaz: "create_name" });
+  });
+  locationInput.addEventListener("click", () => {
+    void registrarEvento("location_click", { interfaz: "create_schedule" });
+  });
 
   form.addEventListener("input", (event) => {
+    if (event.target === nameInput && nameInput.value.trim()) {
+      void registrarEvento("name_entered", { interfaz: "create_name" });
+    }
+    if (event.target === locationInput && locationInput.value.trim()) {
+      void registrarEvento("location_entered", { interfaz: "create_schedule" });
+    }
     if (event.target === nameInput || event.target === locationInput) saveDraft();
   });
   datePicker.addEventListener("change", saveDraft);
@@ -390,6 +406,9 @@ export function Create(app) {
     imagePlaceholder
   ) {
 
+    imageInput.addEventListener("click", () => {
+      void registrarEvento("image_picker_click", { interfaz: "create_image" });
+    });
     imageInput.addEventListener(
       "change",
       () => {
@@ -426,6 +445,7 @@ export function Create(app) {
         }
 
 
+        void registrarEvento("image_selected", { interfaz: "create_image" });
         imagePreviewUrl =
           URL.createObjectURL(
             file
@@ -476,6 +496,7 @@ export function Create(app) {
   ======================================== */
 
   function renderStep() {
+    void registrarEvento("view", { interfaz: analyticsSteps[currentStep] });
 
     stepElements.forEach(
       (section, index) => {
@@ -1013,6 +1034,7 @@ export function Create(app) {
          HOME
       ======================================== */
 
+      void registrarEvento("published", { interfaz: "create_image" });
       clearDraft();
       navigate("home");
 
@@ -1075,6 +1097,7 @@ export function Create(app) {
       }
 
 
+      void registrarEvento("back_click", { interfaz: analyticsSteps[currentStep] });
       if (currentStep === 0) {
         navigate("home");
         return;
@@ -1106,6 +1129,7 @@ export function Create(app) {
       clearError();
 
 
+      void registrarEvento("submit_attempt", { interfaz: analyticsSteps[currentStep] });
       if (
         !validateCurrentStep()
       ) {

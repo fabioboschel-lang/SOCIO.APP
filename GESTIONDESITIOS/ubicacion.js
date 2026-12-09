@@ -1,3 +1,4 @@
+import { registrarEvento } from "../analytics.js";
 import { supabase } from "../supabase.js";
 
 export async function GestionUbicacion(app, eventId, navigate) {
@@ -25,7 +26,11 @@ export async function GestionUbicacion(app, eventId, navigate) {
   const saveButton = app.querySelector("#gestion-save");
   const errorMessage = app.querySelector("#gestion-error");
   const backButton = app.querySelector("#gestion-back");
-  backButton.addEventListener("click", () => navigate("home"));
+  void registrarEvento("view", { interfaz: "manage_location" });
+  backButton.addEventListener("click", () => {
+    void registrarEvento("back_click", { interfaz: "manage_location" });
+    navigate("home");
+  });
 
   const { data: authData, error: authError } = await supabase.auth.getUser();
   if (!saveButton.isConnected) return;
@@ -54,10 +59,17 @@ export async function GestionUbicacion(app, eventId, navigate) {
 
   input.value = evento.ubicacion || "";
   input.disabled = false;
+  input.addEventListener("click", () => {
+    void registrarEvento("field_click", { interfaz: "manage_location" });
+  });
+  input.addEventListener("input", () => {
+    void registrarEvento("field_changed", { interfaz: "manage_location" });
+  });
   saveButton.disabled = false;
   saveButton.textContent = "Guardar cambios";
 
   saveButton.addEventListener("click", async () => {
+    void registrarEvento("save_click", { interfaz: "manage_location" });
     const ubicacion = input.value.trim();
     if (!ubicacion) {
       errorMessage.textContent = "Ingresá una ubicación.";
@@ -86,6 +98,7 @@ export async function GestionUbicacion(app, eventId, navigate) {
 
       if (!saveButton.isConnected) return;
       alert("Ubicación actualizada correctamente.");
+      void registrarEvento("saved", { interfaz: "manage_location" });
       navigate("home");
     } catch (saveError) {
       console.error("Error actualizando ubicación:", saveError);

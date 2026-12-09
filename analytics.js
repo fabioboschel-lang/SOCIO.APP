@@ -6,17 +6,35 @@ import { supabase } from "./supabase.js";
  * antes de publicar la nueva versión de la interfaz.
  */
 export const VERSIONES_ANALYTICS = {
-  session: "v1"
+  session: "v1",
+  create_name: "v1",
+  create_schedule: "v1",
+  create_image: "v1",
+  home: "v1",
+  manage_date: "v1",
+  manage_location: "v1",
+  manage_tickets: "v1",
+  editor: "v1",
+  mercadopago: "v1",
+  navigation: "v1"
 };
 
-const EVENTOS_PERMITIDOS = new Set([
-  "session_view",
-  "session_start_click"
+const EVENTOS_PERMITIDOS = new Map([
+  ["session", new Set(["session_view","session_start_click"])],
+  ["create_name", new Set(["view","name_click","name_entered","back_click","submit_attempt"])],
+  ["create_schedule", new Set(["view","location_click","location_entered","back_click","submit_attempt","hour_changed","day_changed","month_changed","hour_swiped","day_swiped","month_swiped"])],
+  ["create_image", new Set(["view","image_picker_click","image_selected","check_publication_click","restart_click","published","back_click","submit_attempt"])],
+  ["home", new Set(["view","manage_location_click","manage_tickets_click","manage_date_click","purchase_copy_click","purchase_copied","purchase_link_click","scan_copy_click","scan_copied","scan_link_click","edit_click"])],
+  ["manage_date", new Set(["view","back_click","save_click","field_click","field_changed","saved"])],
+  ["manage_location", new Set(["view","back_click","save_click","field_click","field_changed","saved"])],
+  ["manage_tickets", new Set(["view","back_click","save_click","ticket_add","ticket_remove","limit_mode_changed","ticket_name_changed","ticket_price_changed","ticket_limit_changed","capacity_changed","saved"])],
+  ["editor", new Set(["view","back_click","color_changed","font_changed","layout_changed","save_click","saved","preview_open","edit_open"])],
+  ["mercadopago", new Set(["view","authorize_pro_click","authorize_api_click","connected_api","connected_pro"])],
+  ["navigation", new Set(["home_click","create_click","mercadopago_click"])]
 ]);
 
-const EVENTOS_UNICOS_POR_SESION = new Set([
-  "session_view"
-]);
+const eventosConfirmados = new Set();
+const eventosEnCurso = new Set();
 
 function obtenerStorageSesion() {
   try {
@@ -42,18 +60,22 @@ export async function registrarEvento(nombre, opciones = {}) {
     return false;
   }
 
-  if (!EVENTOS_PERMITIDOS.has(nombre)) {
+  if (!EVENTOS_PERMITIDOS.get(interfaz)?.has(nombre)) {
     console.warn("[Analytics] Evento no permitido:", nombre);
     return false;
   }
 
   const deduplicarPorSesion =
     opciones.deduplicarPorSesion ??
-    EVENTOS_UNICOS_POR_SESION.has(nombre);
+    (interfaz !== "session" || nombre === "session_view");
 
   const storage = obtenerStorageSesion();
   const claveDeduplicacion =
     `passflow_analytics_once_${interfaz}_${version}_${nombre}`;
+
+  if (deduplicarPorSesion && (
+    eventosEnCurso.has(claveDeduplicacion) || eventosConfirmados.has(claveDeduplicacion)
+  )) return false;
 
   if (deduplicarPorSesion && storage) {
     try {
@@ -64,6 +86,8 @@ export async function registrarEvento(nombre, opciones = {}) {
       // Si el navegador bloquea sessionStorage, se intenta registrar igualmente.
     }
   }
+
+  if (deduplicarPorSesion) eventosEnCurso.add(claveDeduplicacion);
 
   try {
     const { error } = await supabase.rpc("increment_analytics_counter", {
@@ -78,6 +102,7 @@ export async function registrarEvento(nombre, opciones = {}) {
       return false;
     }
 
+    if (deduplicarPorSesion) eventosConfirmados.add(claveDeduplicacion);
     if (deduplicarPorSesion && storage) {
       try {
         storage.setItem(claveDeduplicacion, "1");
@@ -90,5 +115,7 @@ export async function registrarEvento(nombre, opciones = {}) {
   } catch (error) {
     console.error("[Analytics] Error de conexión al registrar el evento:", error);
     return false;
+  } finally {
+    if (deduplicarPorSesion) eventosEnCurso.delete(claveDeduplicacion);
   }
 }

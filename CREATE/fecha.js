@@ -1,3 +1,4 @@
+import { registrarEvento } from "../analytics.js";
 export const fechahtml = `
 
   <div class="create-field">
@@ -261,6 +262,7 @@ export function initFecha(initialValue) {
   /* CAMBIAR HORA */
 
   function changeHour(direction) {
+    void registrarEvento("hour_changed", { interfaz: "create_schedule" });
     let totalMinutes =
       selectedHour * 60 + selectedMinute + direction * 30;
 
@@ -276,6 +278,7 @@ export function initFecha(initialValue) {
   /* CAMBIAR DÍA */
 
   function changeDay(direction) {
+    void registrarEvento("day_changed", { interfaz: "create_schedule" });
     const minimumDay = getMinimumDay(selectedMonth, selectedYear);
     const maximumDay = daysInMonth(selectedYear, selectedMonth);
 
@@ -293,6 +296,7 @@ export function initFecha(initialValue) {
   /* CAMBIAR MES Y AÑO */
 
   function changeMonth(direction) {
+    void registrarEvento("month_changed", { interfaz: "create_schedule" });
     let nextMonth = selectedMonth + direction;
     let nextYear = selectedYear;
 
@@ -321,7 +325,7 @@ export function initFecha(initialValue) {
 
   /* DESLIZAMIENTO VERTICAL */
 
-  function setupContinuousSwipe(element, onNext, onPrev) {
+  function setupContinuousSwipe(element, onNext, onPrev, analyticsEvent) {
     let lastY = 0;
     let accumulatedDistance = 0;
     let pointerActive = false;
@@ -344,6 +348,9 @@ export function initFecha(initialValue) {
       const movement = lastY - event.clientY;
       lastY = event.clientY;
       accumulatedDistance += movement;
+      if (Math.abs(accumulatedDistance) >= pixelsPerStep) {
+        void registrarEvento(analyticsEvent, { interfaz: "create_schedule" });
+      }
 
       while (accumulatedDistance >= pixelsPerStep) {
         onNext();
@@ -382,19 +389,22 @@ export function initFecha(initialValue) {
   setupContinuousSwipe(
     hourColumn,
     () => changeHour(1),
-    () => changeHour(-1)
+    () => changeHour(-1),
+    "hour_swiped"
   );
 
   setupContinuousSwipe(
     dayColumn,
     () => changeDay(1),
-    () => changeDay(-1)
+    () => changeDay(-1),
+    "day_swiped"
   );
 
   setupContinuousSwipe(
     monthColumn,
     () => changeMonth(1),
-    () => changeMonth(-1)
+    () => changeMonth(-1),
+    "month_swiped"
   );
 
 
