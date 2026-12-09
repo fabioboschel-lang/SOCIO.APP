@@ -1,24 +1,14 @@
 import { registrarEvento } from "../analytics.js";
 import { supabase } from "../supabase.js";
+import { estructuraGestion, mostrarNombreEvento } from "./estructura.js";
 import { preciohtml } from "../RECICLAJE/CREATE/precio.js";
 
 export async function GestionTickets(app, eventId, navigate) {
-  app.innerHTML = `
-    <main class="create-view gestion-view">
-      <button type="button" class="gestion-back" id="gestion-back">← Volver</button>
-      <header class="gestion-header">
-        <h1>Gestionar tickets</h1>
-        <p>Configurá la capacidad total y los tipos de entrada de este evento.</p>
-      </header>
-      <section id="gestion-content" inert aria-busy="true">
-        ${preciohtml}
-      </section>
-      <p id="gestion-error" class="gestion-message" role="alert" hidden></p>
-      <div class="gestion-actions">
-        <button type="button" class="gestion-save" id="gestion-save" disabled>Cargando…</button>
-      </div>
-    </main>
-  `;
+  app.innerHTML = estructuraGestion("Gestionar entradas", `
+    <section id="gestion-content" inert aria-busy="true">
+      ${preciohtml}
+    </section>
+  `, { entradas: true });
 
   const backButton = app.querySelector("#gestion-back");
   const saveButton = app.querySelector("#gestion-save");
@@ -29,6 +19,7 @@ export async function GestionTickets(app, eventId, navigate) {
   });
   const ticketList = app.querySelector("#create-ticket-list");
   const addButton = app.querySelector("#create-add-ticket");
+  const confirmacion = app.querySelector("#gestion-confirmacion");
   const errorMessage = app.querySelector("#gestion-error");
   const template = ticketList.querySelector(".create-ticket-card").cloneNode(true);
 
@@ -104,10 +95,13 @@ export async function GestionTickets(app, eventId, navigate) {
 
     removeButton.hidden = false;
     removeButton.addEventListener("click", () => {
+      confirmacion.textContent = "";
       void registrarEvento("ticket_remove", { interfaz: "manage_tickets" });
       if (ticketList.children.length <= 1) return;
+      const siguiente = card.nextElementSibling ?? card.previousElementSibling;
       card.remove();
       renumberCards();
+      siguiente?.querySelector(".create-ticket-name").focus();
     });
   }
 
@@ -129,6 +123,7 @@ export async function GestionTickets(app, eventId, navigate) {
 
       const removeButton = card.querySelector(".create-ticket-remove");
       removeButton.hidden = ticketList.children.length === 1;
+      removeButton.setAttribute("aria-label", `Quitar entrada ${index + 1}`);
     });
   }
 
@@ -146,11 +141,13 @@ export async function GestionTickets(app, eventId, navigate) {
   }
 
   addButton.addEventListener("click", () => {
+    confirmacion.textContent = "";
     void registrarEvento("ticket_add", { interfaz: "manage_tickets" });
     const card = template.cloneNode(true);
     configureCard(card, ticketList.children.length);
     ticketList.appendChild(card);
     renumberCards();
+    card.querySelector(".create-ticket-name").focus();
   });
 
   const { data: authData, error: authError } = await supabase.auth.getUser();
@@ -163,7 +160,7 @@ export async function GestionTickets(app, eventId, navigate) {
   const userId = authData.user.id;
   const { data: evento, error: eventError } = await supabase
     .from("Eventos")
-    .select("id, capacidad")
+    .select("id, nombre, capacidad")
     .eq("id", eventId)
     .eq("ID usuario", userId)
     .maybeSingle();
@@ -174,6 +171,7 @@ export async function GestionTickets(app, eventId, navigate) {
     return;
   }
 
+  mostrarNombreEvento(app, evento.nombre);
   capacityInput.value = evento.capacidad ?? "";
 
   const { data: tickets, error: ticketsError } = await supabase
@@ -195,9 +193,12 @@ export async function GestionTickets(app, eventId, navigate) {
   saveButton.disabled = false;
   saveButton.textContent = "Guardar cambios";
 
+  content.addEventListener("input", () => { confirmacion.textContent = ""; });
+
   saveButton.addEventListener("click", async () => {
     void registrarEvento("save_click", { interfaz: "manage_tickets" });
     clearError();
+    confirmacion.textContent = "";
 
     const capacity = Number(capacityInput.value);
     if (!Number.isInteger(capacity) || capacity < 1 || capacity > 1000000) {
@@ -379,7 +380,7 @@ export async function GestionTickets(app, eventId, navigate) {
       }
 
       void registrarEvento("saved", { interfaz: "manage_tickets" });
-      if (saveButton.isConnected) alert("Capacidad y tipos de entrada guardados correctamente.");
+      if (saveButton.isConnected) confirmacion.textContent = "Capacidad y entradas guardadas.";
     } catch (error) {
       console.error("Error guardando tickets:", error);
       if (insertUnconfirmed) {

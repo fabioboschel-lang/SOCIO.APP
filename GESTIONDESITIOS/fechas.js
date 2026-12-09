@@ -1,5 +1,6 @@
 import { registrarEvento } from "../analytics.js";
 import { supabase } from "../supabase.js";
+import { estructuraGestion, mostrarNombreEvento } from "./estructura.js";
 
 function toLocalDateTime(value) {
   const date = new Date(value);
@@ -15,29 +16,30 @@ function toLocalDateTime(value) {
 }
 
 export async function GestionFechas(app, eventId, navigate) {
-  app.innerHTML = `
-    <main class="create-view gestion-view">
-      <button type="button" class="gestion-back" id="gestion-back">← Volver</button>
-      <header class="gestion-header">
-        <h1>Gestionar fecha</h1>
-        <p>Modificá la fecha y hora actual de este evento.</p>
-      </header>
-      <section class="gestion-form">
-        <div class="create-field">
-          <label for="gestion-fecha">Fecha y hora</label>
-          <input id="gestion-fecha" type="datetime-local" disabled>
-        </div>
-      </section>
-      <p id="gestion-error" class="gestion-message" role="alert" hidden></p>
-      <div class="gestion-actions">
-        <button type="button" class="gestion-save" id="gestion-save" disabled>Cargando…</button>
+  app.innerHTML = estructuraGestion("Gestionar fecha", `
+    <section class="gestion-panel">
+      <div class="create-field">
+        <label for="gestion-fecha">Fecha y hora</label>
+        <input id="gestion-fecha" type="datetime-local"  aria-describedby="gestion-ayuda gestion-error" disabled>
+        <output id="gestion-fecha-resumen" for="gestion-fecha"></output>
+        <p id="gestion-ayuda" class="create-field-hint">La hora se muestra según la zona horaria de tu dispositivo.</p>
       </div>
-    </main>
-  `;
+    </section>
+  `);
 
   const input = app.querySelector("#gestion-fecha");
+  const resumen = app.querySelector("#gestion-fecha-resumen");
+  const formatoFecha = new Intl.DateTimeFormat("es-AR", {
+    dateStyle: "long", timeStyle: "short", hourCycle: "h23"
+  });
+
+  function actualizarResumen() {
+    const fecha = new Date(input.value);
+    resumen.value = Number.isNaN(fecha.getTime()) ? "" : formatoFecha.format(fecha);
+  }
   const saveButton = app.querySelector("#gestion-save");
   const errorMessage = app.querySelector("#gestion-error");
+  const confirmacion = app.querySelector("#gestion-confirmacion");
   const backButton = app.querySelector("#gestion-back");
   void registrarEvento("view", { interfaz: "manage_date" });
   backButton.addEventListener("click", () => {
@@ -57,7 +59,7 @@ export async function GestionFechas(app, eventId, navigate) {
   const userId = authData.user.id;
   const { data: evento, error } = await supabase
     .from("Eventos")
-    .select("id, fecha")
+    .select("id, nombre, fecha")
     .eq("id", eventId)
     .eq("ID usuario", userId)
     .maybeSingle();
@@ -70,15 +72,21 @@ export async function GestionFechas(app, eventId, navigate) {
     return;
   }
 
+  mostrarNombreEvento(app, evento.nombre);
   input.value = evento.fecha ? toLocalDateTime(evento.fecha) : "";
+  let guardado = input.value;
+  actualizarResumen();
   input.disabled = false;
   input.addEventListener("click", () => {
     void registrarEvento("field_click", { interfaz: "manage_date" });
   });
   input.addEventListener("input", () => {
+    saveButton.disabled = input.value === guardado;
+    actualizarResumen();
+    errorMessage.hidden = true;
+    confirmacion.textContent = "";
     void registrarEvento("field_changed", { interfaz: "manage_date" });
   });
-  saveButton.disabled = false;
   saveButton.textContent = "Guardar cambios";
 
   saveButton.addEventListener("click", async () => {
@@ -101,7 +109,8 @@ export async function GestionFechas(app, eventId, navigate) {
     saveButton.disabled = true;
     input.disabled = true;
     backButton.disabled = true;
-    saveButton.textContent = "Guardando...";
+    saveButton.textContent = "Guardando…";
+    confirmacion.textContent = "";
     errorMessage.hidden = true;
 
     try {
@@ -117,15 +126,15 @@ export async function GestionFechas(app, eventId, navigate) {
       if (!data) throw new Error("No se pudo actualizar la fecha.");
 
       if (!saveButton.isConnected) return;
-      alert("Fecha actualizada correctamente.");
+      guardado = input.value;
+      confirmacion.textContent = "Fecha guardada.";
       void registrarEvento("saved", { interfaz: "manage_date" });
-      navigate("home");
     } catch (saveError) {
       console.error("Error actualizando fecha:", saveError);
       errorMessage.textContent = "No se pudo guardar la fecha. Volvé a intentarlo.";
       errorMessage.hidden = false;
     } finally {
-      saveButton.disabled = false;
+      saveButton.disabled = input.value === guardado;
       input.disabled = false;
       backButton.disabled = false;
       saveButton.textContent = "Guardar cambios";

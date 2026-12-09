@@ -11,9 +11,9 @@ export const VERSIONES_ANALYTICS = {
   create_schedule: "v2",
   create_image: "v2",
   home: "v1",
-  manage_date: "v1",
-  manage_location: "v1",
-  manage_tickets: "v1",
+  manage_date: "v2",
+  manage_location: "v2",
+  manage_tickets: "v2",
   editor: "v2",
   mercadopago: "v1",
   navigation: "v1"
