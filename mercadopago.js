@@ -142,8 +142,12 @@ export function MercadoPago(app, feedback) {
         return;
       }
 
-      // Checkout Pro todavía envía el ID del socio al callback existente.
-      const state = flow === "pro" ? socioid : generarState();
+      let state = generarState();
+      if (flow === "pro") {
+        const { data: result, error: startError } = await supabase.functions.invoke("mercadopago-oauth", { body: { action: "start" }, headers: { Authorization: "Bearer " + data.session.access_token } });
+        if (startError || !result?.success || !result.state) throw new Error("No se pudo iniciar OAuth");
+        state = result.state;
+      }
       guardarAutorizacionMercadoPago(flow, state, socioid);
 
       const authorizationUrl = new URL("https://auth.mercadopago.com.ar/authorization");
