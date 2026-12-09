@@ -316,7 +316,7 @@ async function cargarHome(app, navigate, initialEvents) {
     const editButton = document.createElement("button");
     editButton.type = "button";
     editButton.className = "event-edit-button";
-    rotular(editButton, "editar", "Editar diseño");
+    rotular(editButton, "editar", "Editar página de venta");
     editButton.addEventListener("click", () => {
       void registrarEvento("edit_click", { interfaz: "home" });
       navigate("m2m", evento.id);
