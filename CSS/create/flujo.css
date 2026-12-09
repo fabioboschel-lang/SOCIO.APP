@@ -29,10 +29,9 @@
 .create-stages {
   display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px;
   width: min(100%, 548px); list-style: none; padding: 0; margin: 21px 0 0;
-  color: var(--create-text-secondary); font-size: 13px; font-weight: 630;
 }
-.create-stages li { border-top: 3px solid var(--create-border); padding-top: 8px; }
-.create-stages [aria-current="step"] { border-color: #234936; color: #234936; font-weight: 800; }
+.create-stages li { border-top: 3px solid var(--create-border); }
+.create-stages [data-activo] { border-color: #234936; }
 .create-stages [data-completo] { border-color: #91ac86; }
 .create-flow .create-header { max-width: none; margin: 26px 0 14px; }
 .create-flow .create-header h1 { font-size: clamp(29px, 5vw, 48px); line-height: 1.07; letter-spacing: -.05em; }

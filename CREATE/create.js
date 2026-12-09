@@ -49,8 +49,8 @@ export function Create(app) {
           <span>PassFlow</span>
         </div>
 
-        <ol class="create-stages" aria-label="Pasos para publicar">
-          <li>Nombre</li><li>Fecha y lugar</li><li>Portada</li>
+        <ol class="create-stages" aria-hidden="true">
+          <li></li><li></li><li></li>
         </ol>
 
         <header class="create-header">
@@ -356,8 +356,7 @@ export function Create(app) {
     stepElements.forEach((section, index) => { section.hidden = index !== currentStep; });
     stages.forEach((stage, index) => {
       stage.toggleAttribute("data-completo", index < currentStep);
-      if (index === currentStep) stage.setAttribute("aria-current", "step");
-      else stage.removeAttribute("aria-current");
+      stage.toggleAttribute("data-activo", index === currentStep);
     });
 
     const [title, description] = contenidos[currentStep];
