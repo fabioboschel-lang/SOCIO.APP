@@ -1,13 +1,13 @@
 .gestion-view {
-  --create-bg: #f3f5ee;
-  --create-text: #1d2a23;
-  --create-text-secondary: #536158;
-  --gestion-linea: #d6dfd2;
-  --gestion-control: #b9c9b5;
-  --gestion-acento: #234936;
-  --gestion-panel: #fff;
-  --gestion-campo: #f8faf6;
-  --gestion-seleccion: #e7efe2;
+  --create-bg: var(--pf-fondo);
+  --create-text: var(--pf-tinta);
+  --create-text-secondary: var(--pf-texto-suave);
+  --gestion-linea: var(--pf-linea);
+  --gestion-control: var(--pf-borde-control);
+  --gestion-acento: var(--pf-violeta);
+  --gestion-panel: var(--pf-superficie);
+  --gestion-campo: var(--pf-campo);
+  --gestion-seleccion: var(--pf-lavanda);
   min-height: 100vh;
   padding: max(16px, env(safe-area-inset-top)) clamp(14px, 5vw, 48px) max(24px, env(safe-area-inset-bottom));
   color-scheme: light;
@@ -85,7 +85,7 @@
 .gestion-view .create-add-ticket:hover { background: var(--gestion-seleccion); }
 .gestion-view .create-ticket-remove:hover { background: #fbeeea; }
 .gestion-actions { display: grid; justify-items: stretch; gap: 9px; margin-top: 13px; }
-.gestion-save { min-height: 49px; border-color: var(--gestion-acento); background: var(--gestion-acento); color: #fff; }
+.gestion-save { min-height: 49px; border-color: var(--gestion-acento); background: var(--gestion-acento); color: var(--pf-superficie); }
 .gestion-save:hover:enabled { filter: brightness(.9); }
 .gestion-save:disabled, .gestion-back:disabled { opacity: .55; cursor: default; }
 .gestion-message, .gestion-confirmacion { margin: 0; padding: 8px 10px; border-radius: 8px; font-size: 13px; line-height: 1.45; }

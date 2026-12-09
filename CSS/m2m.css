@@ -1,3 +1,27 @@
+:root {
+  --pf-noche: #080716;
+  --pf-tinta: #17112e;
+  --pf-texto-suave: #51496e;
+  --pf-fondo: #f6f4ff;
+  --pf-superficie: #ffffff;
+  --pf-campo: #faf9ff;
+  --pf-linea: #ded6f3;
+  --pf-borde-control: #8b78ba;
+  --pf-violeta: #6325cf;
+  --pf-violeta-oscuro: #4e1bae;
+  --pf-violeta-vivo: #8b20ff;
+  --pf-lavanda: #eae2ff;
+  --pf-luz-violeta: #b58aff;
+  --pf-azul: #2258cc;
+  --pf-azul-oscuro: #1946aa;
+  --pf-azul-electrico: #329bff;
+  --pf-cielo: #dceaff;
+  --pf-panel-noche: #15112e;
+  --pf-panel-noche-activo: #211846;
+  --pf-texto-noche: #f5f2ff;
+  --pf-suave-noche: #c5bbdf;
+}
+
 * {
   box-sizing: border-box;
   margin: 0;

@@ -1,13 +1,13 @@
 .home-view {
-  --home-text: #1d2a23;
-  --home-muted: #536158;
-  --home-line: #dce3d9;
-  --home-green: #234936;
+  --home-text: var(--pf-tinta);
+  --home-muted: var(--pf-texto-suave);
+  --home-line: var(--pf-linea);
+  --home-green: var(--pf-violeta);
   box-sizing: border-box;
   min-height: 100vh;
   padding: clamp(26px, 6vw, 72px) clamp(14px, 5vw, 40px) calc(var(--bottom-nav-height) + 24px);
   color: var(--home-text);
-  background: #f3f5ee;
+  background: var(--pf-fondo);
   font-family: system-ui, sans-serif;
 }
 
@@ -21,7 +21,7 @@
 .home-title { font-size: clamp(33px, 6vw, 54px); line-height: 1.16; letter-spacing: -.055em; }
 
 .events-container { display: grid; gap: 16px; }
-.events-status { padding: 20px; background: #fff; border: 1px solid #dce3d9; border-radius: 14px; }
+.events-status { padding: 20px; background: var(--pf-superficie); border: 1px solid var(--pf-linea); border-radius: 14px; }
 .events-status button { margin-inline-start: 8px; }
 
 .event-card {
@@ -31,7 +31,7 @@
   padding: clamp(14px, 3vw, 24px);
   border: 1px solid var(--home-line);
   border-radius: 19px;
-  background: #fff;
+  background: var(--pf-superficie);
 }
 .event-card-header { display: flex; align-items: center; gap: 14px; min-width: 0; }
 .event-card-image {
@@ -40,14 +40,14 @@
   aspect-ratio: 1.22;
   object-fit: cover;
   border-radius: 11px;
-  background: #ebeee7;
+  background: var(--pf-lavanda);
 }
 .event-card-content { min-width: 0; }
 .event-card-title { font-size: clamp(19px, 4.5vw, 30px); line-height: 1.15; letter-spacing: -.04em; overflow-wrap: anywhere; }
 .event-card-metadata { display: grid; gap: 3px; margin-top: 6px; color: var(--home-muted); font-size: 13px; overflow-wrap: anywhere; }
 .event-card-date::first-letter { text-transform: uppercase; }
 
-.event-readiness { padding: 13px; background: #f1f5ed; border: 1px solid #dce6d6; border-radius: 12px; }
+.event-readiness { padding: 13px; background: var(--pf-campo); border: 1px solid var(--pf-linea); border-radius: 12px; }
 .event-readiness h3 { font-size: 15px; }
 .event-readiness .event-progress { margin-top: 2px; color: var(--home-muted); font-size: 13px; }
 .event-readiness ul { list-style: none; padding: 0; margin: 9px 0 0; }
@@ -58,7 +58,7 @@
   gap: 8px;
   min-height: 36px;
   padding-block: 4px;
-  border-top: 1px solid #dce6d6;
+  border-top: 1px solid var(--pf-linea);
   font-size: 13px;
 }
 .event-readiness li::before {
@@ -71,26 +71,26 @@
   color: #925219;
 }
 .event-readiness li[data-estado="completo"]::before { color: #35624b; background: currentColor; }
-.event-readiness li[data-estado="sin-verificar"]::before { color: #69726a; border-style: dashed; }
+.event-readiness li[data-estado="sin-verificar"]::before { color: var(--pf-texto-suave); border-style: dashed; }
 .event-readiness button, .event-management-button, .event-copy-button, .event-edit-button {
   padding: 7px 10px;
   min-height: 36px;
-  border: 1px solid #c8d6c8;
+  border: 1px solid var(--pf-borde-control);
   border-radius: 8px;
-  background: #fff;
-  color: var(--home-green, #234936);
+  background: var(--pf-superficie);
+  color: var(--home-green, var(--pf-violeta));
   font: 650 13px/1.2 system-ui, sans-serif;
   cursor: pointer;
 }
-.event-readiness button:hover, .event-management-button:hover, .event-copy-button:hover, .event-edit-button:hover { background: #eef3eb; }
+.event-readiness button:hover, .event-management-button:hover, .event-copy-button:hover, .event-edit-button:hover { background: var(--pf-lavanda); }
 .event-retry { margin-top: 6px; }
 
 .event-group { border-top: 1px solid var(--home-line); }
 .event-group summary { padding: 10px 0 0; min-height: 35px; font-weight: 675; font-size: 14px; cursor: pointer; }
 .event-group summary::marker { color: var(--home-green); }
 .event-management-grid, .event-links-grid { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 6px; }
-.event-edit-button { background: #234936; color: #fff; border-color: #234936; }
-.event-edit-button:hover { background: #376049; }
+.event-edit-button { background: var(--pf-violeta); color: var(--pf-superficie); border-color: var(--pf-violeta); }
+.event-edit-button:hover { background: var(--pf-violeta-oscuro); }
 .event-link-section {
   display: flex;
   align-items: start;
