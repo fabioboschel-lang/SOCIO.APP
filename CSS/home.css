@@ -103,6 +103,18 @@
 .event-copy-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 @media (max-width: 610px) {
+  .home-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 6px 16px;
+    padding-bottom: 14px;
+    margin-bottom: 14px;
+    border-bottom: 1px solid var(--home-line);
+  }
+  .home-title { order: -1; font-size: clamp(29px, 8vw, 40px); }
+  .home-brand { margin-inline-start: auto; font-size: 14px; }
   .event-card { gap: 10px; }
   .event-card-header { display: grid; grid-template-columns: auto minmax(0,1fr); gap: 8px 11px; }
   .event-card-header:not(:has(.event-card-image)) .event-card-content { grid-column: 1 / -1; }
