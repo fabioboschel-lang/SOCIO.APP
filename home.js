@@ -218,7 +218,35 @@ async function cargarHome(app, navigate, initialEvents) {
 
     const scanLink = document.createElement("a");
     scanLink.className = "event-link";
-    scanLink.href = "https://fabioboschel-lang.github.io/ValidarTickets/?evento=" + encodeURIComponent(evento.id);
+    const scanBase = "https://escaner.passflow.space/?evento=" + encodeURIComponent(evento.id);
+    let scanUrl = "";
+    async function getScanUrl(rotate = false) {
+      const { data: sessionData } = await supabase.auth.getSession();
+      const accessToken = sessionData.session?.access_token;
+      if (!accessToken) throw new Error("Sesión requerida");
+      const { data, error } = await supabase.functions.invoke("validate-ticket", {
+        body: { action: rotate ? "rotate" : "key", eventid: String(evento.id) },
+        headers: { Authorization: "Bearer " + accessToken }
+      });
+      if (error || !data?.key) throw new Error("No se pudo generar el enlace");
+      scanUrl = scanBase + "#clave=" + encodeURIComponent(data.key);
+      scanLink.href = scanUrl;
+      return scanUrl;
+    }
+    scanLink.href = scanBase;
+    scanLink.addEventListener("click", async (event) => {
+      event.preventDefault();
+      const popup = window.open("about:blank", "_blank");
+      if (popup) popup.opener = null;
+      try {
+        const url = await getScanUrl();
+        if (popup) popup.location.replace(url);
+        else window.location.assign(url);
+      } catch {
+        if (popup) popup.close();
+        scanLink.textContent = "No se pudo abrir. Reintentar";
+      }
+    });
     scanLink.addEventListener("click", () => {
       void registrarEvento("scan_link_click", { interfaz: "home" });
     });
@@ -234,7 +262,7 @@ async function cargarHome(app, navigate, initialEvents) {
     scanCopyButton.addEventListener("click", async () => {
       void registrarEvento("scan_copy_click", { interfaz: "home" });
       try {
-        await navigator.clipboard.writeText(scanLink.href);
+        await navigator.clipboard.writeText(await getScanUrl());
         void registrarEvento("scan_copied", { interfaz: "home" });
         scanCopyButton.textContent = "¡Copiado!";
         scanCopyButton.setAttribute("aria-label", "Enlace de escáner copiado");
@@ -245,7 +273,23 @@ async function cargarHome(app, navigate, initialEvents) {
       }
     });
 
-    scanSection.append(scanLabel, scanLink, scanCopyButton);
+    const rotateButton = document.createElement("button");
+    rotateButton.type = "button";
+    rotateButton.className = "event-copy-button";
+    rotateButton.textContent = "Renovar enlace";
+    rotateButton.addEventListener("click", async () => {
+      if (!confirm("¿Invalidar el enlace anterior de escaneo?")) return;
+      rotateButton.disabled = true;
+      try {
+        await getScanUrl(true);
+        rotateButton.textContent = "Enlace renovado";
+      } catch {
+        rotateButton.textContent = "No se pudo renovar";
+      } finally {
+        rotateButton.disabled = false;
+      }
+    });
+    scanSection.append(scanLabel, scanLink, scanCopyButton, rotateButton);
     linksGrid.append(purchaseSection, scanSection);
     links.append(linksHeader, linksGrid);
 
