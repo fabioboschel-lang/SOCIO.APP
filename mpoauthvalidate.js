@@ -53,7 +53,7 @@ export async function procesarAutorizacionMercadoPago(session) {
   }
 
   const esCheckoutApi = pendiente ? pendiente.flow === "api" : isLegacyApi;
-  if (!esCheckoutApi && state !== socioid) return fallo;
+  if (!esCheckoutApi && (!pendiente || pendiente.flow !== "pro")) return fallo;
 
   try {
     if (esCheckoutApi) {
@@ -62,16 +62,11 @@ export async function procesarAutorizacionMercadoPago(session) {
       });
       if (error) return fallo;
     } else {
-      const response = await fetch(
-        "https://qexgbswdbwlpydolpcll.supabase.co/functions/v1/mercadopago-oauth",
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ code, state })
-        }
-      );
-      if (!response.ok) return fallo;
-      await response.json();
+      const { data, error } = await supabase.functions.invoke("mercadopago-oauth", {
+        body: { action: "complete", code, state },
+        headers: { Authorization: "Bearer " + session.access_token }
+      });
+      if (error || data?.success !== true) return fallo;
     }
   } catch {
     return fallo;
