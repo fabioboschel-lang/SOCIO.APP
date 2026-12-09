@@ -42,7 +42,7 @@
 .gestion-view .create-field > label, .gestion-view .create-ticket-limit-label {
   color: var(--create-text); font-size: 14px; font-weight: 740;
 }
-.gestion-view .create-field input:is([type="text"], [type="number"], [type="datetime-local"]) {
+.gestion-view .create-field input:is([type="text"], [type="number"]) {
   width: 100%; min-width: 0; min-height: 47px; padding: 9px 10px; margin: 0;
   border: 1px solid var(--gestion-control); border-radius: 8px;
   background: var(--gestion-campo); color: var(--create-text); font: 400 16px/1.25 system-ui, sans-serif;
@@ -66,8 +66,6 @@
 .gestion-view .create-price-input input[type="number"] { padding-inline-start: 27px; }
 .gestion-view .create-ticket-limit-field { grid-column: 1 / -1; }
 .gestion-view .create-ticket-limit-input label { display: grid; gap: 5px; font-size: 13px; font-weight: 650; }
-#gestion-fecha-resumen { color: var(--create-text); font-size: 13px; font-weight: 650; }
-#gestion-fecha-resumen:empty { display: none; }
 .gestion-view .create-ticket-limit-options { display: flex; gap: 6px; }
 .gestion-view .create-ticket-limit-option {
   display: inline-flex; align-items: center; justify-content: center; gap: 5px; padding: 5px 8px; min-height: 44px;

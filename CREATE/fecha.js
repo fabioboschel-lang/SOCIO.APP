@@ -84,7 +84,10 @@ const MONTH_NAMES = [
 ];
 
 
-export function initFecha(initialValue) {
+export function initFecha(initialValue, { permitirPasadas = false, registrarCambios = true } = {}) {
+  const registrarCambio = (nombre) => {
+    if (registrarCambios) void registrarEvento(nombre, { interfaz: "create_schedule" });
+  };
 
   const picker = document.querySelector("#create-fecha-picker");
   const hourDisplay = document.querySelector("#create-fecha-hour");
@@ -131,8 +134,9 @@ export function initFecha(initialValue) {
 
   const roundedDate = new Date(now);
   roundedDate.setMinutes(Math.floor(now.getMinutes() / 30) * 30 + 30, 0, 0);
-  const draftDate = new Date(initialValue);
-  const initialDate = draftDate > now ? draftDate : roundedDate;
+  const draftDate = new Date(initialValue || "");
+  const initialDate = !Number.isNaN(draftDate.getTime()) && (permitirPasadas || draftDate > now)
+    ? draftDate : roundedDate;
 
   const resumenFecha = new Intl.DateTimeFormat("es-AR", {
     dateStyle: "long", timeStyle: "short", hourCycle: "h23"
@@ -152,7 +156,7 @@ export function initFecha(initialValue) {
   }
 
   function getMinimumDay(month, year) {
-    if (year === currentYear && month === currentMonth) {
+    if (!permitirPasadas && year === currentYear && month === currentMonth) {
       return currentDay;
     }
 
@@ -256,7 +260,7 @@ export function initFecha(initialValue) {
     for (const [element, value, min, max] of [
       [hourDisplay, selectedHour * 60 + selectedMinute, 0, 1439],
       [dayDisplay, selectedDay, getMinimumDay(selectedMonth, selectedYear), daysInMonth(selectedYear, selectedMonth)],
-      [monthDisplay, selectedMonth + 1, selectedYear === currentYear ? currentMonth + 1 : 1, 12]
+      [monthDisplay, selectedMonth + 1, !permitirPasadas && selectedYear === currentYear ? currentMonth + 1 : 1, 12]
     ]) {
       element.setAttribute("aria-valuenow", String(value));
       element.setAttribute("aria-valuemin", String(min));
@@ -278,7 +282,7 @@ export function initFecha(initialValue) {
   /* CAMBIAR HORA */
 
   function changeHour(direction) {
-    void registrarEvento("hour_changed", { interfaz: "create_schedule" });
+    registrarCambio("hour_changed");
     let totalMinutes =
       selectedHour * 60 + selectedMinute + direction * 30;
 
@@ -294,7 +298,7 @@ export function initFecha(initialValue) {
   /* CAMBIAR DÍA */
 
   function changeDay(direction) {
-    void registrarEvento("day_changed", { interfaz: "create_schedule" });
+    registrarCambio("day_changed");
     const minimumDay = getMinimumDay(selectedMonth, selectedYear);
     const maximumDay = daysInMonth(selectedYear, selectedMonth);
 
@@ -312,7 +316,7 @@ export function initFecha(initialValue) {
   /* CAMBIAR MES Y AÑO */
 
   function changeMonth(direction) {
-    void registrarEvento("month_changed", { interfaz: "create_schedule" });
+    registrarCambio("month_changed");
     let nextMonth = selectedMonth + direction;
     let nextYear = selectedYear;
 
@@ -325,8 +329,8 @@ export function initFecha(initialValue) {
     }
 
     if (
-      nextYear < currentYear ||
-      (nextYear === currentYear && nextMonth < currentMonth)
+      !permitirPasadas && (nextYear < currentYear ||
+      (nextYear === currentYear && nextMonth < currentMonth))
     ) {
       return;
     }
@@ -366,7 +370,7 @@ export function initFecha(initialValue) {
       lastY = event.clientY;
       accumulatedDistance += movement;
       if (Math.abs(accumulatedDistance) >= pixelsPerStep) {
-        void registrarEvento(analyticsEvent, { interfaz: "create_schedule" });
+        registrarCambio(analyticsEvent);
       }
 
       while (accumulatedDistance >= pixelsPerStep) {
