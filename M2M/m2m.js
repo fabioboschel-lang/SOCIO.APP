@@ -3,8 +3,8 @@ import { obtenerUsuarioLocal } from "../socioID.js";
 import { supabase } from "../supabase.js";
 import { plantillas, resolverApariencia, serializarApariencia } from "../vista-evento/apariencia.js";
 import { consultarApariencia } from "../vista-evento/sociostyle.js";
-import { edicionHTML, visualizacionHTML } from "./edicion.js";
-import { obtenerEvento } from "./eventosDB.js";
+import { edicionHTML, maxDescripcion, visualizacionHTML } from "./edicion.js";
+import { guardarDescripcion, obtenerEvento } from "./eventosDB.js";
 
 const urlVistaPrevia = new URL("./vista-previa.html", import.meta.url);
 const eventosAnalytics = { fondo: "color_changed", acento: "color_changed", fuente: "font_changed", planilla: "layout_changed" };
@@ -61,6 +61,7 @@ export function m2m(app, eventId, navigate) {
   let guardada;
   let frame;
   let lista = false;
+  let editandoDescripcion = false;
   let guardando = false;
   let confirmarAlta = false;
 
@@ -73,7 +74,16 @@ export function m2m(app, eventId, navigate) {
   }
 
   function actualizar() {
-    for (const [campo, valor] of Object.entries(borrador)) form.elements[campo].value = valor;
+    for (const [campo, valor] of Object.entries(borrador)) {
+      if (form.elements[campo].value !== valor) form.elements[campo].value = valor;
+    }
+    screen.querySelector("#m2m-descripcion-longitud").textContent =
+      `${borrador.descripcion.length} / ${maxDescripcion}`;
+    form.elements.descripcion.setCustomValidity(
+      borrador.descripcion !== guardada.descripcion && borrador.descripcion.length > maxDescripcion
+        ? `La descripción admite hasta ${maxDescripcion} caracteres.`
+        : ""
+    );
     for (const campo of ["fondo", "acento"]) {
       screen.querySelector(`#m2m-codigo-${campo}`).value = borrador[campo].toUpperCase();
     }
@@ -81,13 +91,13 @@ export function m2m(app, eventId, navigate) {
     for (const campo of form.querySelectorAll("fieldset")) campo.disabled = confirmarAlta && !guardando;
     guardar.disabled = deshabilitado;
     restaurar.disabled = deshabilitado;
-    if (lista) publicar("apariencia", { config: borrador });
+    if (lista) publicar("apariencia", { config: borrador, verDescripcion: editandoDescripcion });
   }
 
   window.addEventListener("message", ({ origin, source, data }) => {
     if (origin === location.origin && source === frame?.contentWindow && data?.tipo === "previa-lista") {
       lista = true;
-      publicar("evento", { evento, tickets, config: borrador });
+      publicar("evento", { evento: { ...evento, descripcion: borrador.descripcion }, tickets, config: borrador });
     }
   }, { signal });
 
@@ -116,7 +126,7 @@ export function m2m(app, eventId, navigate) {
         }
       }
 
-      guardada = resolverApariencia(estilo);
+      guardada = { ...resolverApariencia(estilo), descripcion: evento.descripcion ?? "" };
       borrador = { ...guardada };
       frame = document.createElement("iframe");
       frame.title = "Página móvil del evento";
@@ -136,6 +146,7 @@ export function m2m(app, eventId, navigate) {
     if (!borrador || (confirmarAlta && !guardando) || !Object.hasOwn(borrador, target.name)) return;
     const { name, value } = target;
     borrador[name] = value;
+    editandoDescripcion = name === "descripcion";
     if (name === "planilla") {
       borrador.fondo = plantillas[value].fondo;
       borrador.acento = plantillas[value].acento;
@@ -148,7 +159,7 @@ export function m2m(app, eventId, navigate) {
   restaurar.addEventListener("click", () => {
     borrador = { ...guardada };
     actualizar();
-    estado.textContent = "Se restauró la apariencia guardada.";
+    estado.textContent = "Se restauraron los cambios guardados.";
   }, { signal });
 
   form.addEventListener("submit", async (event) => {
@@ -156,35 +167,54 @@ export function m2m(app, eventId, navigate) {
     if (guardar.disabled) return;
     analytics("save_click");
     const pendiente = { ...borrador };
-    const cambios = serializarApariencia(pendiente, admiteOpciones);
+    const cambiaDescripcion = pendiente.descripcion !== guardada.descripcion;
+    const cambiaApariencia = Object.keys(pendiente).some(campo =>
+      campo !== "descripcion" && pendiente[campo] !== guardada[campo]
+    );
     guardando = true;
     actualizar();
     estado.textContent = "Guardando…";
-    confirmarAlta = !estilo;
+    let paso = "descripcion";
 
     try {
-      const query = supabase.from("sociostyle");
-      const write = estilo
-        ? query.update(cambios).eq("eventid", evento.id).eq("socioid", socioId)
-        : query.insert({ ...cambios, eventid: evento.id, socioid: socioId });
-      const { data, error, status } = await write.select("eventid, socioid").maybeSingle();
-      if (error && status >= 400 && status < 500 && status !== 408) confirmarAlta = false;
-      if (error || !data) throw error ?? new Error("No se confirmó el guardado.");
-      confirmarAlta = false;
-      estilo = { ...estilo, ...cambios };
-      if (signal.aborted) return;
-      if (!Object.keys(pendiente).some(campo => pendiente[campo] !== borrador[campo])) {
-        borrador = resolverApariencia(estilo);
+      if (cambiaDescripcion) {
+        const descripcion = pendiente.descripcion.trim();
+        await guardarDescripcion(evento.id, socioId, descripcion);
+        guardada.descripcion = descripcion;
+        if (borrador.descripcion === pendiente.descripcion) borrador.descripcion = descripcion;
       }
-      guardada = resolverApariencia(estilo);
-      estado.textContent = hayCambios() ? "Cambios sin guardar" : "Personalización guardada.";
+
+      if (cambiaApariencia) {
+        paso = "apariencia";
+        const cambios = serializarApariencia(pendiente, admiteOpciones);
+        confirmarAlta = !estilo;
+        const query = supabase.from("sociostyle");
+        const write = estilo
+          ? query.update(cambios).eq("eventid", evento.id).eq("socioid", socioId)
+          : query.insert({ ...cambios, eventid: evento.id, socioid: socioId });
+        const { data, error, status } = await write.select("eventid, socioid").maybeSingle();
+        if (error && status >= 400 && status < 500 && status !== 408) confirmarAlta = false;
+        if (error || !data) throw error ?? new Error("No se confirmó el guardado.");
+        confirmarAlta = false;
+        estilo = { ...estilo, ...cambios };
+        const apariencia = resolverApariencia(estilo);
+        for (const [campo, valor] of Object.entries(apariencia)) {
+          guardada[campo] = valor;
+          if (borrador[campo] === pendiente[campo]) borrador[campo] = valor;
+        }
+      }
+
+      if (signal.aborted) return;
+      estado.textContent = hayCambios() ? "Cambios sin guardar" :
+        cambiaApariencia ? "Personalización guardada." : "Descripción guardada.";
       analytics("saved");
     } catch (error) {
       if (signal.aborted) return;
-      console.error("Error guardando la apariencia:", error);
-      estado.textContent = confirmarAlta
-        ? "No pudimos confirmar el guardado. Volvé a abrir el editor para verificarlo."
-        : "No pudimos guardar la apariencia. Volvé a intentar.";
+      console.error("Error al guardar la edición del evento:", error);
+      const aviso = paso === "descripcion" ? "No pudimos guardar la descripción. Volvé a intentar." :
+        confirmarAlta ? "No pudimos confirmar la apariencia. Volvé a abrir el editor para verificarla." :
+          "No pudimos guardar la apariencia. Volvé a intentar.";
+      estado.textContent = paso === "apariencia" && cambiaDescripcion ? "Descripción guardada. " + aviso : aviso;
     } finally {
       guardando = false;
       if (!signal.aborted) actualizar();
@@ -204,6 +234,7 @@ export function m2m(app, eventId, navigate) {
       screen.classList.toggle("m2m-mostrar-previa", previa);
       for (const otro of vistas) otro.setAttribute("aria-pressed", String(otro === boton));
       window.scrollTo(0, 0);
+      if (previa && lista) publicar("apariencia", { config: borrador, verDescripcion: editandoDescripcion });
       analytics(previa ? "preview_open" : "edit_open");
     }, { signal });
   }

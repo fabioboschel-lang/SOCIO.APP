@@ -4,6 +4,8 @@ const crearOpciones = opciones => Object.entries(opciones).map(([valor, nombre])
   `<option value="${valor}">${nombre}</option>`
 ).join("");
 
+export const maxDescripcion = 1200;
+
 export const edicionHTML = `
   <section id="edicionContainer" class="m2m-panel" aria-labelledby="m2m-titulo">
     <header class="m2m-intro">
@@ -11,6 +13,16 @@ export const edicionHTML = `
       <h1 id="m2m-titulo">Apariencia</h1>
     </header>
     <form id="m2m-form">
+      <fieldset disabled>
+        <legend>Descripción del evento</legend>
+        <label class="m2m-campo" for="m2m-descripcion">Sobre el evento <span>(opcional)</span></label>
+        <textarea id="m2m-descripcion" name="descripcion" rows="4" maxlength="${maxDescripcion}"
+          aria-describedby="m2m-descripcion-ayuda m2m-descripcion-longitud"></textarea>
+        <div class="m2m-descripcion-meta">
+          <p id="m2m-descripcion-ayuda">Se muestra debajo de Entradas.</p>
+          <span id="m2m-descripcion-longitud">0 / ${maxDescripcion}</span>
+        </div>
+      </fieldset>
       <fieldset disabled>
         <legend>Planilla</legend>
         <div class="m2m-planillas">

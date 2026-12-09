@@ -37,3 +37,15 @@ export async function obtenerEvento(socioId, eventId) {
     return null;
   }
 }
+
+export async function guardarDescripcion(eventId, socioId, descripcion) {
+  const { data, error } = await supabase
+    .from("Eventos")
+    .update({ descripcion })
+    .eq("id", eventId)
+    .eq("ID usuario", socioId)
+    .select("id")
+    .maybeSingle();
+
+  if (error || !data) throw error ?? new Error("No se confirmó la descripción.");
+}

@@ -109,3 +109,29 @@
   .m2m-marco { height: max(550px, calc(100svh - 162px)); }
   .m2m-lienzo { padding-bottom: 12px; }
 }
+
+.m2m-campo span { color: var(--muted); font-weight: 400; }
+.m2m-editor textarea {
+  display: block;
+  width: 100%;
+  resize: vertical;
+  min-height: 100px;
+  padding: 9px 10px;
+  border: 1px solid var(--linea);
+  border-radius: 7px;
+  background: #fffdf7;
+  color: var(--tinta);
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.45;
+}
+.m2m-descripcion-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 10px;
+  margin-top: 7px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.m2m-descripcion-meta span { font-variant-numeric: tabular-nums; }

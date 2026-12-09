@@ -40,6 +40,13 @@ export function vistaEventoHTML(autenticacion = "") {
   `;
 }
 
+export function mostrarDescripcion(container, texto) {
+  const descripcion = container.querySelector("#eventoDescripcion");
+  descripcion.textContent = texto || "";
+  descripcion.parentElement.hidden = !descripcion.textContent.trim();
+  return descripcion.parentElement;
+}
+
 export function cargarDatos(container, evento) {
   const imagen = container.querySelector("#eventoImagen");
   if (evento.imagen) {
@@ -49,9 +56,7 @@ export function cargarDatos(container, evento) {
   }
 
   container.querySelector("#eventoNombre").textContent = evento.nombre || "Evento";
-  const descripcion = container.querySelector("#eventoDescripcion");
-  descripcion.textContent = evento.descripcion || "";
-  descripcion.parentElement.hidden = !descripcion.textContent.trim();
+  mostrarDescripcion(container, evento.descripcion);
 
   const ubicacion = container.querySelector("#eventoUbicacion");
   ubicacion.textContent = evento.ubicacion || "";

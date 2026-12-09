@@ -1,5 +1,5 @@
 import { mostrarTickets } from "../vista-evento/entradas.js";
-import { aplicarApariencia, cargarDatos, vistaEventoHTML } from "../vista-evento/vista.js";
+import { aplicarApariencia, cargarDatos, mostrarDescripcion, vistaEventoHTML } from "../vista-evento/vista.js";
 
 const pagina = document.querySelector(".evento-pagina");
 let contenedor;
@@ -18,7 +18,11 @@ window.addEventListener("message", ({ origin, source, data }) => {
     });
     contenedor.hidden = false;
   } else if (data?.tipo === "apariencia" && contenedor) {
+    const seccion = mostrarDescripcion(contenedor, data.config.descripcion);
     aplicarApariencia(contenedor, data.config);
+    if (data.verDescripcion && !seccion.hidden && seccion.getBoundingClientRect().bottom > innerHeight) {
+      seccion.scrollIntoView({ block: "end" });
+    }
   }
 });
 
