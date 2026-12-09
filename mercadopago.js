@@ -145,7 +145,14 @@ export function MercadoPago(app, feedback) {
       let state = generarState();
       if (flow === "pro") {
         const { data: result, error: startError } = await supabase.functions.invoke("mercadopago-oauth", { body: { action: "start" }, headers: { Authorization: "Bearer " + data.session.access_token } });
-        if (startError || !result?.success || !result.state) throw new Error("No se pudo iniciar OAuth");
+        if (startError || !result?.success || !result.state) {
+          let message = "No se pudo iniciar la autorización de Checkout Pro.";
+          try {
+            const detail = await startError?.context?.json();
+            if (typeof detail?.error === "string") message = detail.error;
+          } catch {}
+          throw new Error(message);
+        }
         state = result.state;
       }
       guardarAutorizacionMercadoPago(flow, state, socioid);
@@ -165,8 +172,8 @@ export function MercadoPago(app, feedback) {
         status.textContent = "";
         resetearBotones();
       }, { once: true });
-    } catch {
-      status.textContent = "No se pudo abrir Mercado Pago. Volvé a intentarlo.";
+    } catch (error) {
+      status.textContent = flow === "pro" && error instanceof Error ? error.message : "No se pudo abrir Mercado Pago. Volvé a intentarlo.";
       resetearBotones();
     }
   }
