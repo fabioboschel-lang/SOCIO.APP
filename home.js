@@ -349,9 +349,9 @@ function crearVerificador(gestionarEntradas, abrirBilletera, reintentar) {
     </div>
     <ul>
       <li><span>Entradas</span><button type="button">Agregar entradas</button></li>
-      <li><span>Cobros</span><button type="button">Ir a Billetera</button></li>
+      <li><span>Agregá un medio de cobro</span><button type="button">Ir a Billetera</button></li>
     </ul>
-    <button class="event-retry" type="button" hidden>Volver a verificar</button>
+    <button class="event-retry" type="button" hidden>Reintentar verificar entradas</button>
   `;
   const progreso = elemento.querySelector(".event-progress");
   const marca = elemento.querySelector(".event-readiness-icon");
@@ -361,12 +361,6 @@ function crearVerificador(gestionarEntradas, abrirBilletera, reintentar) {
   filaPago.querySelector("button").addEventListener("click", abrirBilletera);
   const retry = elemento.querySelector(".event-retry");
   retry.addEventListener("click", reintentar);
-
-  function actualizarFila(fila, valor, pendiente, sinVerificar) {
-    fila.hidden = valor === true;
-    fila.querySelector("span").textContent = valor === null ? sinVerificar : pendiente;
-    fila.querySelector("button").hidden = valor !== false;
-  }
 
   function mostrarEstado(estado, texto) {
     elemento.dataset.estado = estado;
@@ -382,13 +376,15 @@ function crearVerificador(gestionarEntradas, abrirBilletera, reintentar) {
       retry.hidden = true;
     },
     actualizar(entradas, pago) {
-      actualizarFila(filaEntradas, entradas, "Faltan entradas", "Entradas sin verificar");
-      actualizarFila(filaPago, pago, "Falta un medio de cobro", "Cobros sin verificar");
+      const entradasSinVerificar = entradas === null;
+      filaEntradas.hidden = entradas === true;
+      filaEntradas.querySelector("span").textContent = entradasSinVerificar ? "Entradas sin verificar" : "Faltan entradas";
+      filaEntradas.querySelector("button").hidden = entradas !== false;
+      filaPago.hidden = pago === true;
+
       const listo = entradas === true && pago === true;
-      const desconocido = entradas === null || pago === null;
-      mostrarEstado(listo ? "listo" : "pendiente",
-        listo ? "Listo para vender" : desconocido ? "Verificación incompleta" : "Prepará la venta");
-      retry.hidden = !desconocido;
+      mostrarEstado(listo ? "listo" : "pendiente", listo ? "Listo para vender" : "Prepará la venta");
+      retry.hidden = !entradasSinVerificar;
       lista.hidden = listo;
     }
   };
