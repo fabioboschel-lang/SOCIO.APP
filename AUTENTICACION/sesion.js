@@ -4,96 +4,31 @@ import { registrarEvento } from "../analytics.js";
 export function Sesion(app, feedback) {
 
   app.innerHTML = `
-
-    <div class="session-view">
-
-      <div class="session-content">
-
-        <div class="session-brand">
-  PassFlow
-</div>
-
-<div class="session-description">
-  Ticketera especializada en boliches y discotecas
-</div>
-
-<div class="session-benefits">
-
-          <div class="session-benefit">
-            <img
-              class="benefit-icon"
-              src="./IMAGENES/Qrlogo.webp"
-              alt=""
-            >
-
-            <span>
-              Vendé entradas online y generá tickets con códigos QR
-            </span>
-          </div>
-
-          <div class="session-benefit">
-            <img
-              class="benefit-icon"
-              src="./IMAGENES/LogoMP.webp"
-              alt=""
-            >
-
-            <span>
-              Recibí tus pagos directamente en Mercado Pago
-            </span>
-          </div>
-
-          <div class="session-benefit">
-            <img
-              class="benefit-icon"
-              src="./IMAGENES/Carrito.webp"
-              alt=""
-            >
-
-            <span>
-              Ofrecé una experiencia de compra rápida y simple
-            </span>
-          </div>
-
-          <div class="session-benefit">
-            <img
-              class="benefit-icon"
-              src="./IMAGENES/Escanlogo.webp"
-              alt=""
-            >
-
-            <span>
-              Delegá el escaneo de entradas a tu equipo
-            </span>
-          </div>
-
-          <div class="session-benefit">
-            <img
-              class="benefit-icon"
-              src="./IMAGENES/Personalizar.webp"
-              alt=""
-            >
-
-            <span>
-              Creá y personalizá tu propio sitio web
-            </span>
-          </div>
-
+      <div class="session-view">
+    <header class="shell brand">Pass<span>Flow</span></header>
+    <main>
+      <section class="shell hero" aria-labelledby="intro">
+        <div class="pitch">
+          <h1 id="intro">Llená la pista.<br><em>Vendé online.</em></h1>
+          <p>La ticketera para boliches y discotecas. Vendé entradas, recibí tus pagos y agilizá el ingreso con QR.</p>
+          <div class="action"><button type="button" class="start" id="googleBtn">Empezar gratis</button><p class="session-feedback" role="status"></p></div>
         </div>
-
-        <button
-          id="googleBtn"
-          class="google-btn"
-          type="button"
-        >
-          Empezar gratis
-        </button>
-        <p class="session-feedback" role="status"></p>
-
-      </div>
-
-    </div>
-
+        <figure class="ticket" aria-label="Ejemplo ilustrativo de una entrada digital">
+          <div class="ticket-top"><span>PassFlow</span><span>Entrada digital</span></div>
+          <strong>Noche<br>de pista</strong>
+          <div class="ticket-bottom">
+            <div><b>Acceso general</b><small>Entrada de muestra</small></div>
+            <img src="./IMAGENES/sesion/qr-ejemplo.png" width="64" height="64" alt="">
+          </div>
+        </figure>
+      </section>
+      <section class="shell benefits" aria-label="Beneficios">
+        <article><span class="icon" aria-hidden="true">↗</span><div><h2>Vendé desde tu sitio</h2><p>Personalizá tu página de venta.</p></div></article>
+        <article><span class="icon" aria-hidden="true">$</span><div><h2>Cobrá en Mercado Pago</h2><p>Recibí los pagos en tu cuenta.</p></div></article>
+        <article><span class="icon" aria-hidden="true">✓</span><div><h2>Validá entradas con QR</h2><p>Delegá el escaneo a tu equipo.</p></div></article>
+      </section>
+    </main>
+  </div>
   `;
 
   void registrarEvento("session_view");
