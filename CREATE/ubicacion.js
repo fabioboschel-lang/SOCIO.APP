@@ -9,18 +9,18 @@ export const ubicacionhtml = `
   <div class="create-field">
 
     <label for="create-ubicacion">
-      ¿Dónde se realiza?
+      Lugar o dirección
     </label>
 
     <p id="create-ubicacion-hint" class="create-field-hint">
-      Buscá tu discoteca o ingresá su dirección.
+      Escribí el lugar tal como querés que lo vea el público.
     </p>
 
     <input
       type="text"
       id="create-ubicacion"
       name="ubicacion"
-      placeholder="Ingresá una discoteca o dirección"
+      placeholder="Ej. Costanera Norte, Buenos Aires"
       autocomplete="street-address"
       aria-describedby="create-ubicacion-hint"
     >

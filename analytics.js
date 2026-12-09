@@ -7,9 +7,9 @@ import { supabase } from "./supabase.js";
  */
 export const VERSIONES_ANALYTICS = {
   session: "v1",
-  create_name: "v1",
-  create_schedule: "v1",
-  create_image: "v1",
+  create_name: "v2",
+  create_schedule: "v2",
+  create_image: "v2",
   home: "v1",
   manage_date: "v1",
   manage_location: "v1",

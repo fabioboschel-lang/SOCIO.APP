@@ -5,20 +5,19 @@ export const nombrehtml = `
   <div class="create-field">
 
     <label for="create-nombre">
-      ¿Cómo se llama tu evento?
+      Nombre del evento
     </label>
 
     <input
       type="text"
       id="create-nombre"
       name="nombre"
-      placeholder="Nombre del evento"
+      placeholder="Ej. Pulso al atardecer"
       maxlength="100"
       enterkeyhint="next"
       autocomplete="off"
       autocapitalize="sentences"
       spellcheck="true"
-      aria-label="Nombre del evento"
       required
     >
 
