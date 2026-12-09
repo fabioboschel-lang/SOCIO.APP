@@ -1,140 +1,227 @@
 import { registrarEvento } from "../analytics.js";
 import { obtenerUsuarioLocal } from "../socioID.js";
-import { cargarDatos } from "./cargardatos.js";
 import { supabase } from "../supabase.js";
+import { plantillas, resolverApariencia, serializarApariencia } from "../vista-evento/apariencia.js";
+import { consultarApariencia } from "../vista-evento/sociostyle.js";
+import { edicionHTML, visualizacionHTML } from "./edicion.js";
 import { obtenerEvento } from "./eventosDB.js";
-import { cargarSocioStyle, previsualizarColorFondo, previsualizarTipografia, previsualizarPlanilla } from "./sociostyle.js";
-import { obtenerTickets } from "./BDC/ticketsDB.js";
-import { visualizacionHTML } from "./visualización.js";
-import { edicionHTML } from "./edicion.js";
-import { alternadorHTML } from "./alternadorHTML.js";
-import { inicializarAlternador } from "./alternador.js";
+
+const urlVistaPrevia = new URL("./vista-previa.html", import.meta.url);
+const eventosAnalytics = { fondo: "color_changed", acento: "color_changed", fuente: "font_changed", planilla: "layout_changed" };
+
+async function obtenerTickets(eventId) {
+  try {
+    const { data, error } = await supabase
+      .from("ticketsdate")
+      .select("id, nombre, precio, limite")
+      .eq("eventid", eventId)
+      .order("orden", { ascending: true })
+      .order("id", { ascending: true });
+    return error ? null : (data ?? []);
+  } catch {
+    return null;
+  }
+}
 
 export function m2m(app, eventId, navigate) {
   const socioId = obtenerUsuarioLocal();
+  const controller = new AbortController();
+  const { signal } = controller;
+  const analytics = nombre => void registrarEvento(nombre, { interfaz: "editor" });
 
   app.innerHTML = `
-    <button type="button" class="gestion-back" id="m2m-back">← Mis eventos</button>
-    ${visualizacionHTML}
-    ${edicionHTML}
-    ${alternadorHTML}
+    <main class="m2m-editor">
+      <header class="m2m-barra">
+        <button type="button" id="m2m-back">← Mis eventos</button>
+        <a id="m2m-publico" target="_blank" rel="noopener" hidden>Abrir evento publicado</a>
+      </header>
+      <nav class="m2m-tabs" aria-label="Vista del editor">
+        <button type="button" data-vista="editar" aria-controls="edicionContainer" aria-pressed="true">Editar</button>
+        <button type="button" data-vista="previa" aria-controls="visualizacionContainer" aria-pressed="false">Vista previa</button>
+      </nav>
+      <div class="m2m-workspace">
+        ${edicionHTML}
+        ${visualizacionHTML}
+      </div>
+    </main>
   `;
 
-  const back = app.querySelector("#m2m-back");
-  const loading = app.querySelector("#eventoLoading");
-  const preview = app.querySelector("#eventoContainer");
-  const errorMessage = app.querySelector("#eventoError");
-  const saveButton = app.querySelector("#guardarEdicion");
-  const saveStatus = app.querySelector("#m2m-save-status");
-  const controls = app.querySelector("#selectorColores");
-  const cleanAlternator = inicializarAlternador();
-  void registrarEvento("view", { interfaz: "editor" });
+  const screen = app.querySelector(".m2m-editor");
+  const form = screen.querySelector("#m2m-form");
+  const guardar = screen.querySelector("#guardarEdicion");
+  const restaurar = screen.querySelector("#restaurarEdicion");
+  const reintentar = screen.querySelector("#m2m-reintentar");
+  const estado = screen.querySelector("#m2m-save-status");
+  const marco = screen.querySelector(".m2m-marco");
 
-  back.addEventListener("click", () => {
-    void registrarEvento("back_click", { interfaz: "editor" });
-    navigate("home");
-  });
-  const fields = [
-    { name: "colorFondo", analyticsEvent: "color_changed", column: "color de fondo", apply: previsualizarColorFondo },
-    { name: "tipografia", analyticsEvent: "font_changed", column: "tipografia", apply: previsualizarTipografia },
-    { name: "estetica", analyticsEvent: "layout_changed", column: "planilla", apply: previsualizarPlanilla }
-  ];
+  let evento;
+  let tickets;
+  let estilo;
+  let admiteOpciones;
+  let borrador;
+  let guardada;
+  let frame;
+  let lista = false;
+  let guardando = false;
+  let confirmarAlta = false;
 
-  function setEditingEnabled(enabled) {
-    controls.toggleAttribute("inert", !enabled);
-    saveButton.disabled = !enabled;
+  function publicar(tipo, datos) {
+    frame?.contentWindow?.postMessage({ tipo, ...datos }, location.origin);
   }
 
-  async function load() {
-    setEditingEnabled(false);
+  function hayCambios() {
+    return Object.keys(borrador).some(campo => borrador[campo] !== guardada[campo]);
+  }
 
+  function actualizar() {
+    for (const [campo, valor] of Object.entries(borrador)) form.elements[campo].value = valor;
+    for (const campo of ["fondo", "acento"]) {
+      screen.querySelector(`#m2m-codigo-${campo}`).value = borrador[campo].toUpperCase();
+    }
+    const deshabilitado = guardando || confirmarAlta || !hayCambios();
+    for (const campo of form.querySelectorAll("fieldset")) campo.disabled = confirmarAlta && !guardando;
+    guardar.disabled = deshabilitado;
+    restaurar.disabled = deshabilitado;
+    if (lista) publicar("apariencia", { config: borrador });
+  }
+
+  window.addEventListener("message", ({ origin, source, data }) => {
+    if (origin === location.origin && source === frame?.contentWindow && data?.tipo === "previa-lista") {
+      lista = true;
+      publicar("evento", { evento, tickets, config: borrador });
+    }
+  }, { signal });
+
+  async function cargar() {
+    reintentar.hidden = true;
+    estado.textContent = "Cargando configuración…";
     try {
-      const event = await obtenerEvento(socioId, eventId);
-      if (!back.isConnected) return;
-      if (!event) throw new Error("Evento no disponible.");
+      evento = socioId ? await obtenerEvento(socioId, eventId) : null;
+      if (signal.aborted) return;
+      if (!evento) throw new Error("No se pudo abrir este evento.");
+      [{ estilo, admiteOpciones }, tickets] = await Promise.all([
+        consultarApariencia(supabase, evento.id, socioId),
+        obtenerTickets(evento.id)
+      ]);
+      if (signal.aborted) return;
 
-      cargarDatos(event);
-      loading.style.display = "none";
-      preview.style.display = "block";
+      screen.querySelector("#m2m-nombre").textContent = evento.nombre || "Evento";
+      const enlace = screen.querySelector("#m2m-publico");
+      enlace.href = "https://fabioboschel-lang.github.io/eventos/#/evento/" + encodeURIComponent(evento.id);
+      enlace.hidden = false;
+      screen.querySelector("#m2m-compatibilidad").hidden = admiteOpciones;
+      for (const control of form.querySelectorAll("[data-ampliado]")) control.disabled = !admiteOpciones;
 
-      obtenerTickets(event.id).catch((error) => {
-        console.error("No se pudieron cargar las entradas para la vista previa:", error);
-      });
-
-      let style;
-      try {
-        style = await cargarSocioStyle(event.id, socioId, back);
-      } catch (error) {
-        console.error("Error cargando la personalización:", error);
-        if (back.isConnected) saveStatus.textContent = "No se pudo cargar la personalización. Volvé a abrir esta pantalla.";
-        return;
-      }
-      if (!back.isConnected) return;
-
-      for (const { name, column, apply, analyticsEvent } of fields) {
-        const savedValue = style?.[column];
-        const value = column === "planilla"
-          ? ({ 1: "clasica", 2: "simple", 3: "moderna" }[savedValue] ?? savedValue)
-          : savedValue;
-
-        for (const option of controls.querySelectorAll(`input[name="${name}"]`)) {
-          option.checked = option.value === value;
-          option.addEventListener("change", () => {
-            void registrarEvento(analyticsEvent, { interfaz: "editor" });
-            apply(option.value);
-            saveStatus.textContent = "";
-          });
+      if (evento.imagen) {
+        for (const imagen of form.querySelectorAll(".m2m-mini img")) {
+          imagen.parentElement.hidden = false;
+          imagen.addEventListener("error", () => { imagen.parentElement.hidden = true; }, { once: true });
+          imagen.src = evento.imagen;
         }
       }
-      setEditingEnabled(true);
 
-      saveButton.addEventListener("click", async () => {
-        if (saveButton.disabled) return;
-        void registrarEvento("save_click", { interfaz: "editor" });
-
-        const changes = {};
-        for (const { name, column } of fields) {
-          const option = controls.querySelector(`input[name="${name}"]:checked`);
-          if (option) changes[column] = option.value;
-        }
-
-        if (Object.keys(changes).length === 0) {
-          saveStatus.textContent = "Seleccioná al menos una opción antes de guardar.";
-          return;
-        }
-
-        setEditingEnabled(false);
-        saveStatus.textContent = "Guardando…";
-        let insertUnconfirmed = !style;
-
-        try {
-          const query = supabase.from("sociostyle");
-          const write = style
-            ? query.update(changes).eq("eventid", event.id).eq("socioid", socioId)
-            : query.insert({ ...changes, eventid: event.id, socioid: socioId });
-          const { data, error, status } = await write.select("eventid, socioid").maybeSingle();
-          if (error && status >= 400 && status < 500 && status !== 408) insertUnconfirmed = false;
-          if (error || !data) throw error ?? new Error("No se confirmó la personalización.");
-          insertUnconfirmed = false;
-          style = { ...style, ...changes };
-          saveStatus.textContent = "Personalización guardada.";
-          void registrarEvento("saved", { interfaz: "editor" });
-        } catch (error) {
-          console.error("Error guardando la personalización:", error);
-          saveStatus.textContent = insertUnconfirmed
-            ? "No pudimos confirmar la personalización. Volvé a abrir el editor para revisarla."
-            : "No se pudo guardar la personalización. Volvé a intentarlo.";
-        } finally {
-          setEditingEnabled(!insertUnconfirmed);
-        }
-      });
+      guardada = resolverApariencia(estilo);
+      borrador = { ...guardada };
+      frame = document.createElement("iframe");
+      frame.title = "Página del evento";
+      frame.src = urlVistaPrevia.href;
+      marco.append(frame);
+      estado.textContent = "Cambios guardados";
+      actualizar();
     } catch (error) {
-      console.error("Error inicializando la edición:", error);
-      loading.style.display = "none";
-      errorMessage.style.display = "block";
+      if (signal.aborted) return;
+      console.error("Error al cargar el editor:", error);
+      estado.textContent = "No pudimos cargar el evento y su configuración.";
+      reintentar.hidden = false;
     }
   }
 
-  load();
-  return cleanAlternator;
+  form.addEventListener("input", ({ target }) => {
+    if (!borrador || (confirmarAlta && !guardando) || !Object.hasOwn(borrador, target.name)) return;
+    const { name, value } = target;
+    borrador[name] = value;
+    if (name === "planilla") {
+      borrador.fondo = plantillas[value].fondo;
+      borrador.acento = plantillas[value].acento;
+    }
+    actualizar();
+    estado.textContent = hayCambios() ? "Cambios sin guardar" : "Cambios guardados";
+    if (Object.hasOwn(eventosAnalytics, name)) analytics(eventosAnalytics[name]);
+  }, { signal });
+
+  restaurar.addEventListener("click", () => {
+    borrador = { ...guardada };
+    actualizar();
+    estado.textContent = "Se restauró la apariencia guardada.";
+  }, { signal });
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (guardar.disabled) return;
+    analytics("save_click");
+    const pendiente = { ...borrador };
+    const cambios = serializarApariencia(pendiente, admiteOpciones);
+    guardando = true;
+    actualizar();
+    estado.textContent = "Guardando…";
+    confirmarAlta = !estilo;
+
+    try {
+      const query = supabase.from("sociostyle");
+      const write = estilo
+        ? query.update(cambios).eq("eventid", evento.id).eq("socioid", socioId)
+        : query.insert({ ...cambios, eventid: evento.id, socioid: socioId });
+      const { data, error, status } = await write.select("eventid, socioid").maybeSingle();
+      if (error && status >= 400 && status < 500 && status !== 408) confirmarAlta = false;
+      if (error || !data) throw error ?? new Error("No se confirmó el guardado.");
+      confirmarAlta = false;
+      estilo = { ...estilo, ...cambios };
+      if (signal.aborted) return;
+      if (!Object.keys(pendiente).some(campo => pendiente[campo] !== borrador[campo])) {
+        borrador = resolverApariencia(estilo);
+      }
+      guardada = resolverApariencia(estilo);
+      estado.textContent = hayCambios() ? "Cambios sin guardar" : "Personalización guardada.";
+      analytics("saved");
+    } catch (error) {
+      if (signal.aborted) return;
+      console.error("Error guardando la apariencia:", error);
+      estado.textContent = confirmarAlta
+        ? "No pudimos confirmar el guardado. Volvé a abrir el editor para verificarlo."
+        : "No pudimos guardar la apariencia. Volvé a intentar.";
+    } finally {
+      guardando = false;
+      if (!signal.aborted) actualizar();
+    }
+  }, { signal });
+
+  screen.querySelector("#m2m-back").addEventListener("click", () => {
+    analytics("back_click");
+    navigate("home");
+  }, { signal });
+  reintentar.addEventListener("click", cargar, { signal });
+
+  const vistas = screen.querySelectorAll("[data-vista]");
+  for (const boton of vistas) {
+    boton.addEventListener("click", () => {
+      const previa = boton.dataset.vista === "previa";
+      screen.classList.toggle("m2m-mostrar-previa", previa);
+      for (const otro of vistas) otro.setAttribute("aria-pressed", String(otro === boton));
+      window.scrollTo(0, 0);
+      analytics(previa ? "preview_open" : "edit_open");
+    }, { signal });
+  }
+
+  const modos = screen.querySelectorAll("[data-modo]");
+  for (const boton of modos) {
+    boton.addEventListener("click", () => {
+      for (const otro of modos) otro.setAttribute("aria-pressed", String(otro === boton));
+      marco.classList.toggle("m2m-marco-movil", boton.dataset.modo === "movil");
+      analytics("preview_open");
+    }, { signal });
+  }
+
+  analytics("view");
+  void cargar();
+  return () => controller.abort();
 }

@@ -14,7 +14,7 @@ export const VERSIONES_ANALYTICS = {
   manage_date: "v1",
   manage_location: "v1",
   manage_tickets: "v1",
-  editor: "v1",
+  editor: "v2",
   mercadopago: "v1",
   navigation: "v1"
 };
