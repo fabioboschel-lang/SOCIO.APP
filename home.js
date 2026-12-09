@@ -180,7 +180,7 @@ async function cargarHome(app, navigate, initialEvents) {
 
     const purchaseLink = document.createElement("a");
     purchaseLink.className = "event-link";
-    purchaseLink.href = "https://fabioboschel-lang.github.io/eventos/#/evento/" + encodeURIComponent(evento.id);
+    purchaseLink.href = "https://ventas.passflow.space/#/evento/" + encodeURIComponent(evento.id);
     purchaseLink.addEventListener("click", () => {
       void registrarEvento("purchase_link_click", { interfaz: "home" });
     });
@@ -218,7 +218,7 @@ async function cargarHome(app, navigate, initialEvents) {
 
     const scanLink = document.createElement("a");
     scanLink.className = "event-link";
-    const scanBase = "https://escaner.passflow.space/?evento=" + encodeURIComponent(evento.id);
+    const scanBase = "https://qr.passflow.space/?evento=" + encodeURIComponent(evento.id);
     let scanUrl = "";
     async function getScanUrl(rotate = false) {
       const { data: sessionData } = await supabase.auth.getSession();
