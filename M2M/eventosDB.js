@@ -49,3 +49,29 @@ export async function guardarDescripcion(eventId, socioId, descripcion) {
 
   if (error || !data) throw error ?? new Error("No se confirmó la descripción.");
 }
+
+export async function guardarPortada(eventId, socioId, portada) {
+  if (!portada.urlPublica) {
+    const { data: sesion, error: errorSesion } = await supabase.auth.getUser();
+    if (errorSesion || sesion.user?.id !== socioId) {
+      throw errorSesion ?? new Error("No se pudo confirmar el usuario.");
+    }
+
+    const extension = portada.archivo.name.match(/\.([a-z0-9]{1,10})$/i)?.[1] ?? "img";
+    const ruta = `${socioId}/${crypto.randomUUID()}.${extension}`;
+    const bucket = supabase.storage.from("eventos");
+    const { error } = await bucket.upload(ruta, portada.archivo, {
+      upsert: false,
+      contentType: portada.archivo.type
+    });
+    if (error) throw error;
+    portada.urlPublica = bucket.getPublicUrl(ruta).data.publicUrl;
+  }
+
+  const { data, error } = await supabase.rpc("guardar_portada_evento", {
+    p_eventid: eventId,
+    p_imagen: portada.urlPublica
+  });
+  if (error || data !== true) throw error ?? new Error("No se confirmó la portada.");
+  return portada.urlPublica;
+}

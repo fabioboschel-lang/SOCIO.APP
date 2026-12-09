@@ -85,6 +85,13 @@
 .m2m-primario { color: var(--lima); background: var(--oliva); }
 .m2m-secundario { color: var(--oliva); background: transparent; }
 .m2m-primario:disabled, .m2m-secundario:disabled { opacity: .55; }
+.m2m-portada { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.m2m-portada img { width: 62px; height: 46px; object-fit: cover; border-radius: 7px; }
+.m2m-portada-control { position: relative; }
+.m2m-portada-control input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+.m2m-portada-control:has(:focus-visible) .m2m-secundario { outline: 2px solid var(--oliva); outline-offset: 4px; }
+.m2m-portada-control:has(:disabled) .m2m-secundario { opacity: .55; }
+#m2m-portada-nota { overflow-wrap: anywhere; padding-bottom: 0; }
 .m2m-lienzo { background: var(--pf-noche); color: var(--pf-texto-noche); padding: 18px clamp(12px, 2.4vw, 32px) 21px; min-width: 0; }
 .m2m-lienzo h2 { width: min(100%, 390px); margin: 0 auto 13px; font-size: 14px; font-weight: 650; }
 .m2m-marco { width: 100%; max-width: 390px; height: max(695px, calc(100svh - 158px)); margin: auto; border: 1px solid var(--pf-borde-control); background: var(--pf-fondo); border-radius: 15px; overflow: hidden; }

@@ -14,6 +14,17 @@ export const edicionHTML = `
     </header>
     <form id="m2m-form">
       <fieldset disabled>
+        <legend>Portada</legend>
+        <div class="m2m-portada">
+          <img id="m2m-portada-mini" alt="" hidden>
+          <label class="m2m-portada-control">
+            <span class="m2m-secundario">Cambiar portada</span>
+            <input id="m2m-portada" type="file" accept="image/*" aria-describedby="m2m-portada-nota">
+          </label>
+        </div>
+        <p class="m2m-aviso" id="m2m-portada-nota" aria-live="polite">Elegí una imagen de hasta 10 MB.</p>
+      </fieldset>
+      <fieldset disabled>
         <legend>Descripción del evento</legend>
         <label class="m2m-campo" for="m2m-descripcion">Sobre el evento <span>(opcional)</span></label>
         <textarea id="m2m-descripcion" name="descripcion" rows="4" maxlength="${maxDescripcion}"
@@ -49,7 +60,7 @@ export const edicionHTML = `
         <select id="m2m-fuente" name="fuente">${crearOpciones(fuentes)}</select>
       </fieldset>
       <fieldset disabled>
-        <legend>Portada y compra</legend>
+        <legend>Encuadre y compra</legend>
         <label for="m2m-encuadre" class="m2m-campo">Encuadre de la imagen</label>
         <select id="m2m-encuadre" name="encuadre" data-ampliado disabled>${crearOpciones(encuadres)}</select>
         <label for="m2m-boton" class="m2m-campo">Texto del botón de compra</label>

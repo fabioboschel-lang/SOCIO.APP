@@ -10,6 +10,8 @@ window.addEventListener("message", ({ origin, source, data }) => {
     pagina.innerHTML = vistaEventoHTML();
     contenedor = pagina.querySelector(".evento-container");
     cargarDatos(contenedor, data.evento);
+    const portada = contenedor.querySelector("#eventoImagen");
+    portada.addEventListener("error", () => { portada.parentElement.hidden = true; });
     aplicarApariencia(contenedor, data.config);
     mostrarTickets(contenedor, data.evento.id, data.tickets, { persistir: false });
 
@@ -17,6 +19,12 @@ window.addEventListener("message", ({ origin, source, data }) => {
       contenedor.querySelector("#bdcEstado").textContent = "Estás en la vista previa del editor.";
     });
     contenedor.hidden = false;
+  } else if (data?.tipo === "portada" && contenedor) {
+    const portada = contenedor.querySelector("#eventoImagen");
+    if ((portada.getAttribute("src") ?? "") === data.url) return;
+    portada.parentElement.hidden = !data.url;
+    if (data.url) portada.src = data.url;
+    else portada.removeAttribute("src");
   } else if (data?.tipo === "apariencia" && contenedor) {
     const seccion = mostrarDescripcion(contenedor, data.config.descripcion);
     aplicarApariencia(contenedor, data.config);

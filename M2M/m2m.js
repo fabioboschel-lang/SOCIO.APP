@@ -4,7 +4,7 @@ import { supabase } from "../supabase.js";
 import { plantillas, resolverApariencia, serializarApariencia } from "../vista-evento/apariencia.js";
 import { consultarApariencia } from "../vista-evento/sociostyle.js";
 import { edicionHTML, maxDescripcion, visualizacionHTML } from "./edicion.js";
-import { guardarDescripcion, obtenerEvento } from "./eventosDB.js";
+import { guardarDescripcion, guardarPortada, obtenerEvento } from "./eventosDB.js";
 
 const urlVistaPrevia = new URL("./vista-previa.html", import.meta.url);
 const eventosAnalytics = { fondo: "color_changed", acento: "color_changed", fuente: "font_changed", planilla: "layout_changed" };
@@ -52,6 +52,11 @@ export function m2m(app, eventId, navigate) {
   const reintentar = screen.querySelector("#m2m-reintentar");
   const estado = screen.querySelector("#m2m-save-status");
   const marco = screen.querySelector(".m2m-marco");
+  const selectorPortada = screen.querySelector("#m2m-portada");
+  const notaPortada = screen.querySelector("#m2m-portada-nota");
+  const miniatura = screen.querySelector("#m2m-portada-mini");
+  const miniaturas = [miniatura, ...form.querySelectorAll(".m2m-mini img")];
+  const ayudaPortada = notaPortada.textContent;
 
   let evento;
   let tickets;
@@ -64,13 +69,38 @@ export function m2m(app, eventId, navigate) {
   let editandoDescripcion = false;
   let guardando = false;
   let confirmarAlta = false;
+  let portada;
 
   function publicar(tipo, datos) {
     frame?.contentWindow?.postMessage({ tipo, ...datos }, location.origin);
   }
 
   function hayCambios() {
-    return Object.keys(borrador).some(campo => borrador[campo] !== guardada[campo]);
+    return !!portada || Object.keys(borrador).some(campo => borrador[campo] !== guardada[campo]);
+  }
+
+  function limpiarPortada() {
+    if (portada) URL.revokeObjectURL(portada.vistaPrevia);
+    portada = null;
+  }
+
+  function mostrarPortada() {
+    const url = portada?.vistaPrevia ?? evento.imagen ?? "";
+    for (const imagen of miniaturas) {
+      if ((imagen.getAttribute("src") ?? "") === url) continue;
+      const marcoImagen = imagen === miniatura ? imagen : imagen.parentElement;
+      marcoImagen.hidden = !url;
+      if (url) imagen.src = url;
+      else imagen.removeAttribute("src");
+    }
+    if (lista) publicar("portada", { url });
+  }
+
+  for (const imagen of miniaturas) {
+    imagen.addEventListener("error", () => {
+      const marcoImagen = imagen === miniatura ? imagen : imagen.parentElement;
+      marcoImagen.hidden = true;
+    }, { signal });
   }
 
   function actualizar() {
@@ -91,13 +121,15 @@ export function m2m(app, eventId, navigate) {
     for (const campo of form.querySelectorAll("fieldset")) campo.disabled = confirmarAlta && !guardando;
     guardar.disabled = deshabilitado;
     restaurar.disabled = deshabilitado;
+    selectorPortada.disabled = guardando;
     if (lista) publicar("apariencia", { config: borrador, verDescripcion: editandoDescripcion });
   }
 
   window.addEventListener("message", ({ origin, source, data }) => {
     if (origin === location.origin && source === frame?.contentWindow && data?.tipo === "previa-lista") {
       lista = true;
-      publicar("evento", { evento: { ...evento, descripcion: borrador.descripcion }, tickets, config: borrador });
+      publicar("evento", { evento: { ...evento, imagen: null, descripcion: borrador.descripcion }, tickets, config: borrador });
+      mostrarPortada();
     }
   }, { signal });
 
@@ -118,13 +150,7 @@ export function m2m(app, eventId, navigate) {
       screen.querySelector("#m2m-compatibilidad").hidden = admiteOpciones;
       for (const control of form.querySelectorAll("[data-ampliado]")) control.disabled = !admiteOpciones;
 
-      if (evento.imagen) {
-        for (const imagen of form.querySelectorAll(".m2m-mini img")) {
-          imagen.parentElement.hidden = false;
-          imagen.addEventListener("error", () => { imagen.parentElement.hidden = true; }, { once: true });
-          imagen.src = evento.imagen;
-        }
-      }
+      mostrarPortada();
 
       guardada = { ...resolverApariencia(estilo), descripcion: evento.descripcion ?? "" };
       borrador = { ...guardada };
@@ -156,8 +182,32 @@ export function m2m(app, eventId, navigate) {
     if (Object.hasOwn(eventosAnalytics, name)) analytics(eventosAnalytics[name]);
   }, { signal });
 
+  selectorPortada.addEventListener("change", () => {
+    const archivo = selectorPortada.files[0];
+    selectorPortada.value = "";
+    if (!archivo || guardando || confirmarAlta) return;
+    if (!archivo.type.startsWith("image/")) {
+      notaPortada.textContent = "El archivo debe ser una imagen.";
+      return;
+    }
+    if (archivo.size > 10 * 1024 * 1024) {
+      notaPortada.textContent = "La imagen no puede superar los 10 MB.";
+      return;
+    }
+
+    limpiarPortada();
+    portada = { archivo, vistaPrevia: URL.createObjectURL(archivo) };
+    notaPortada.textContent = `${archivo.name} · Sin guardar`;
+    estado.textContent = "Cambios sin guardar";
+    mostrarPortada();
+    actualizar();
+  }, { signal });
+
   restaurar.addEventListener("click", () => {
     borrador = { ...guardada };
+    limpiarPortada();
+    notaPortada.textContent = ayudaPortada;
+    mostrarPortada();
     actualizar();
     estado.textContent = "Se restauraron los cambios guardados.";
   }, { signal });
@@ -167,6 +217,7 @@ export function m2m(app, eventId, navigate) {
     if (guardar.disabled) return;
     analytics("save_click");
     const pendiente = { ...borrador };
+    const cambiaPortada = !!portada;
     const cambiaDescripcion = pendiente.descripcion !== guardada.descripcion;
     const cambiaApariencia = Object.keys(pendiente).some(campo =>
       campo !== "descripcion" && pendiente[campo] !== guardada[campo]
@@ -204,17 +255,33 @@ export function m2m(app, eventId, navigate) {
         }
       }
 
+      if (cambiaPortada) {
+        paso = "portada";
+        evento.imagen = await guardarPortada(evento.id, socioId, portada);
+        limpiarPortada();
+        if (!signal.aborted) {
+          notaPortada.textContent = ayudaPortada;
+          mostrarPortada();
+        }
+      }
+
       if (signal.aborted) return;
       estado.textContent = hayCambios() ? "Cambios sin guardar" :
-        cambiaApariencia ? "Personalización guardada." : "Descripción guardada.";
+        cambiaApariencia ? "Personalización guardada." :
+          cambiaPortada ? "Portada guardada." : "Descripción guardada.";
       analytics("saved");
     } catch (error) {
       if (signal.aborted) return;
       console.error("Error al guardar la edición del evento:", error);
-      const aviso = paso === "descripcion" ? "No pudimos guardar la descripción. Volvé a intentar." :
+      const aviso = paso === "portada" ? "No pudimos guardar la portada. Volvé a intentar." :
+        paso === "descripcion" ? "No pudimos guardar la descripción. Volvé a intentar." :
         confirmarAlta ? "No pudimos confirmar la apariencia. Volvé a abrir el editor para verificarla." :
           "No pudimos guardar la apariencia. Volvé a intentar.";
-      estado.textContent = paso === "apariencia" && cambiaDescripcion ? "Descripción guardada. " + aviso : aviso;
+      if (paso === "portada" && (cambiaDescripcion || cambiaApariencia)) {
+        estado.textContent = "Los otros cambios quedaron guardados. " + aviso;
+      } else {
+        estado.textContent = paso === "apariencia" && cambiaDescripcion ? "Descripción guardada. " + aviso : aviso;
+      }
     } finally {
       guardando = false;
       if (!signal.aborted) actualizar();
@@ -241,5 +308,8 @@ export function m2m(app, eventId, navigate) {
 
   analytics("view");
   void cargar();
-  return () => controller.abort();
+  return () => {
+    controller.abort();
+    if (portada) URL.revokeObjectURL(portada.vistaPrevia);
+  };
 }
