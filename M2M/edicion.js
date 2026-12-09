@@ -60,13 +60,7 @@ export const edicionHTML = `
 
 export const visualizacionHTML = `
   <section id="visualizacionContainer" class="m2m-lienzo" aria-labelledby="m2m-titulo-previa">
-    <div class="m2m-barra-previa">
-      <h2 id="m2m-titulo-previa">Vista previa</h2>
-      <div class="m2m-modos" role="group" aria-label="Tamaño de vista previa">
-        <button type="button" data-modo="escritorio" aria-pressed="true">Escritorio</button>
-        <button type="button" data-modo="movil" aria-pressed="false">Móvil</button>
-      </div>
-    </div>
+    <h2 id="m2m-titulo-previa">Vista previa móvil</h2>
     <div class="m2m-marco"></div>
   </section>
 `;

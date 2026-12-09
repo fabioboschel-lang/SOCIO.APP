@@ -33,7 +33,6 @@ export function m2m(app, eventId, navigate) {
     <main class="m2m-editor">
       <header class="m2m-barra">
         <button type="button" id="m2m-back">← Mis eventos</button>
-        <a id="m2m-publico" target="_blank" rel="noopener" hidden>Abrir evento publicado</a>
       </header>
       <nav class="m2m-tabs" aria-label="Vista del editor">
         <button type="button" data-vista="editar" aria-controls="edicionContainer" aria-pressed="true">Editar</button>
@@ -106,9 +105,6 @@ export function m2m(app, eventId, navigate) {
       if (signal.aborted) return;
 
       screen.querySelector("#m2m-nombre").textContent = evento.nombre || "Evento";
-      const enlace = screen.querySelector("#m2m-publico");
-      enlace.href = "https://fabioboschel-lang.github.io/eventos/#/evento/" + encodeURIComponent(evento.id);
-      enlace.hidden = false;
       screen.querySelector("#m2m-compatibilidad").hidden = admiteOpciones;
       for (const control of form.querySelectorAll("[data-ampliado]")) control.disabled = !admiteOpciones;
 
@@ -123,7 +119,7 @@ export function m2m(app, eventId, navigate) {
       guardada = resolverApariencia(estilo);
       borrador = { ...guardada };
       frame = document.createElement("iframe");
-      frame.title = "Página del evento";
+      frame.title = "Página móvil del evento";
       frame.src = urlVistaPrevia.href;
       marco.append(frame);
       estado.textContent = "Cambios guardados";
@@ -209,15 +205,6 @@ export function m2m(app, eventId, navigate) {
       for (const otro of vistas) otro.setAttribute("aria-pressed", String(otro === boton));
       window.scrollTo(0, 0);
       analytics(previa ? "preview_open" : "edit_open");
-    }, { signal });
-  }
-
-  const modos = screen.querySelectorAll("[data-modo]");
-  for (const boton of modos) {
-    boton.addEventListener("click", () => {
-      for (const otro of modos) otro.setAttribute("aria-pressed", String(otro === boton));
-      marco.classList.toggle("m2m-marco-movil", boton.dataset.modo === "movil");
-      analytics("preview_open");
     }, { signal });
   }
 

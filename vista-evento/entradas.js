@@ -33,7 +33,6 @@ export function mostrarTickets(container, eventId, tickets, { persistir = true }
   const comprar = container.querySelector("#comprarBtn");
   const filas = container.querySelector("#bdcTickets");
   const total = container.querySelector("#bdcTotal");
-  const enlace = container.querySelector(".ir-a-entradas");
   const opciones = (tickets ?? []).filter((ticket) => (
     ticket.id != null && typeof ticket.nombre === "string" && ticket.nombre.trim()
     && ticket.precio != null && ticket.precio !== ""
@@ -55,7 +54,6 @@ export function mostrarTickets(container, eventId, tickets, { persistir = true }
       ? "Algunas entradas tienen categorías repetidas. Consultá con la organización."
       : disponibles.length ? "" : "Todavía no hay entradas disponibles.";
 
-  enlace.hidden = !disponibles.length;
   total.parentElement.hidden = !disponibles.length;
   comprar.hidden = !disponibles.length;
   const actualizar = () => {
