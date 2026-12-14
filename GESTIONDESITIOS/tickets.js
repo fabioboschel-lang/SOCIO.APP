@@ -383,7 +383,10 @@ export async function GestionTickets(app, eventId, navigate) {
       if (saveButton.isConnected) confirmacion.textContent = "Capacidad y entradas guardadas.";
     } catch (error) {
       console.error("Error guardando tickets:", error);
-      if (insertUnconfirmed) {
+      if (error?.message === "Vendedores: la comisión fija supera el precio de una entrada.") {
+        showError((madeChanges ? "Se guardaron algunos cambios. " : "") +
+          "La comisión fija de un vendedor supera el precio de una entrada. Revisá el precio o la comisión del evento.");
+      } else if (insertUnconfirmed) {
         showError("No pudimos confirmar las entradas nuevas. Volvé a abrir esta pantalla para revisar qué se guardó.");
       } else {
         showError(madeChanges

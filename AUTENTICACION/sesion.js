@@ -1,3 +1,4 @@
+import { entorno } from "../entorno.js";
 import { supabase } from "../supabase.js";
 import { registrarEvento } from "../analytics.js";
 
@@ -58,7 +59,7 @@ export function Sesion(app, feedback) {
       const { data, error } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
-          redirectTo: "https://passflow.space"
+          redirectTo: entorno.retorno
         }
       });
 

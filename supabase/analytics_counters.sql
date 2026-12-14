@@ -1,5 +1,10 @@
 -- Aplicar en la base del entorno donde se publiquen los nuevos eventos.
-create or replace function public.increment_analytics_counter(
+begin;
+create schema if not exists passflow_private;
+revoke all on schema passflow_private from public;
+grant usage on schema passflow_private to anon, authenticated, service_role;
+
+create or replace function passflow_private.increment_analytics_counter(
   p_interface_name text,
   p_interface_version text,
   p_event_name text,
@@ -10,10 +15,8 @@ language plpgsql
 security definer
 set search_path to ''
 as $function$
-declare
-  v_total bigint;
 begin
-  if p_interface_version is null or p_interface_version !~ '^v[0-9]+$' then
+  if p_interface_version is null or p_interface_version !~ '^v[0-9]{1,4}$' then
     raise exception 'Versión no válida';
   end if;
   if p_amount is distinct from 1 then
@@ -30,7 +33,9 @@ begin
     when 'manage_tickets' then p_event_name in ('view', 'back_click', 'save_click', 'ticket_add', 'ticket_remove', 'limit_mode_changed', 'ticket_name_changed', 'ticket_price_changed', 'ticket_limit_changed', 'capacity_changed', 'saved')
     when 'editor' then p_event_name in ('view', 'back_click', 'color_changed', 'font_changed', 'layout_changed', 'save_click', 'saved', 'preview_open', 'edit_open')
     when 'mercadopago' then p_event_name in ('view', 'authorize_pro_click', 'authorize_api_click', 'connected_api', 'connected_pro')
-    when 'navigation' then p_event_name in ('home_click', 'create_click', 'mercadopago_click')
+    when 'navigation' then p_event_name in ('home_click', 'create_click', 'mercadopago_click', 'vendedores_click')
+    when 'vendedores' then p_event_name in ('view', 'add_click', 'profile_created', 'invite_generated',
+      'invite_share_click', 'assignment_saved', 'commission_configured', 'detail_view')
     else false
   end, false) then
     raise exception 'Evento no permitido para esta interfaz';
@@ -44,9 +49,22 @@ begin
   values (p_interface_name, p_interface_version, p_event_name, p_amount)
   on conflict (interface_name, interface_version, event_name)
   do update set total_count =
-    public.analytics_counters.total_count + excluded.total_count
-  returning total_count into v_total;
+    public.analytics_counters.total_count + excluded.total_count;
 
-  return v_total;
+  -- El cliente sólo necesita confirmación. El acumulado es privado.
+  return 1;
 end;
 $function$;
+
+create or replace function public.increment_analytics_counter(
+  p_interface_name text, p_interface_version text, p_event_name text, p_amount integer default 1
+) returns bigint language sql security invoker set search_path='' as $$
+  select passflow_private.increment_analytics_counter(
+    p_interface_name, p_interface_version, p_event_name, p_amount
+  )
+$$;
+revoke all on function passflow_private.increment_analytics_counter(text,text,text,integer),
+  public.increment_analytics_counter(text,text,text,integer) from public;
+grant execute on function passflow_private.increment_analytics_counter(text,text,text,integer),
+  public.increment_analytics_counter(text,text,text,integer) to anon, authenticated, service_role;
+commit;

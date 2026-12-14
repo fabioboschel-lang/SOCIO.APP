@@ -122,3 +122,14 @@
   .event-management-button, .event-link, .event-link-section .event-copy-button { font-size: 12px; }
   .event-management-button .event-icon, .event-link .event-icon { width: 16px; height: 16px; }
 }
+
+.event-vendedores {
+  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+  gap: 6px 12px; padding: 9px 12px; background: var(--pf-campo);
+  border-radius: 11px; border: 1px solid var(--home-line);
+}
+.event-vendedores h3 { font-size: 14px; }
+.event-vendedores p { font-size: 13px; color: var(--home-muted); margin-top: 2px; overflow-wrap: anywhere; }
+@media (max-width: 450px) {
+  .event-vendedores button { flex: 1 1 100%; }
+}

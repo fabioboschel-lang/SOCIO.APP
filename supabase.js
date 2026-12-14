@@ -1,14 +1,7 @@
-import {
-  createClient
-} from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm"
+import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/+esm";
+import { entorno } from "./entorno.js";
 
-
-const supabaseUrl =
-  "https://qexgbswdbwlpydolpcll.supabase.co"
-
-const supabaseKey =
-  "sb_publishable_3Vo6VOuDzVbN5355c9HeDA_1YwQPR6l"
-
+const { supabaseUrl, supabaseKey } = entorno;
 
 export const supabase =
   createClient(

@@ -10,13 +10,14 @@ export const VERSIONES_ANALYTICS = {
   create_name: "v2",
   create_schedule: "v2",
   create_image: "v2",
-  home: "v1",
+  home: "v2",
   manage_date: "v2",
   manage_location: "v2",
   manage_tickets: "v2",
   editor: "v2",
   mercadopago: "v1",
-  navigation: "v1"
+  navigation: "v2",
+  vendedores: "v1"
 };
 
 const EVENTOS_PERMITIDOS = new Map([
@@ -30,7 +31,11 @@ const EVENTOS_PERMITIDOS = new Map([
   ["manage_tickets", new Set(["view","back_click","save_click","ticket_add","ticket_remove","limit_mode_changed","ticket_name_changed","ticket_price_changed","ticket_limit_changed","capacity_changed","saved"])],
   ["editor", new Set(["view","back_click","color_changed","font_changed","layout_changed","save_click","saved","preview_open","edit_open"])],
   ["mercadopago", new Set(["view","authorize_pro_click","authorize_api_click","connected_api","connected_pro"])],
-  ["navigation", new Set(["home_click","create_click","mercadopago_click"])]
+  ["navigation", new Set(["home_click","create_click","mercadopago_click","vendedores_click"])],
+  ["vendedores", new Set([
+    "view", "add_click", "profile_created", "invite_generated", "invite_share_click",
+    "assignment_saved", "commission_configured", "detail_view"
+  ])]
 ]);
 
 const eventosConfirmados = new Set();

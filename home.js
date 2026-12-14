@@ -1,3 +1,4 @@
+import { entorno } from "./entorno.js";
 import { registrarEvento } from "./analytics.js";
 import { supabase } from "./supabase.js";
 import { verificarVentas } from "./estadoVentas.js";
@@ -5,6 +6,8 @@ import { NavigateUX } from "./NAVIGATEUX/navigateUX.js";
 import { GestionUbicacion } from "./GESTIONDESITIOS/ubicacion.js";
 import { GestionTickets } from "./GESTIONDESITIOS/tickets.js";
 import { GestionFechas } from "./GESTIONDESITIOS/fechas.js";
+import { VENDEDORES_ACTIVOS } from "./VENDEDORES/config.js";
+import { actualizarVendedores, bloqueVendedores } from "./VENDEDORES/inicio.js";
 
 const iconos = {
   editar: '<path d="m4 16-1 5 5-1L20 8l-4-4L4 16Zm10-10 4 4"/>',
@@ -120,6 +123,7 @@ async function cargarHome(app, navigate, initialEvents) {
   eventsStatus.remove();
 
   const verificadores = [];
+  const vendedores = new Map();
   for (const evento of eventos) {
     const card = document.createElement("article");
     card.className = "event-card";
@@ -222,7 +226,7 @@ async function cargarHome(app, navigate, initialEvents) {
 
     const purchaseLink = document.createElement("a");
     purchaseLink.className = "event-link";
-    purchaseLink.href = "https://ventas.passflow.space/#/evento/" + encodeURIComponent(evento.id);
+    purchaseLink.href = entorno.ventas + "#/evento/" + encodeURIComponent(evento.id);
     purchaseLink.addEventListener("click", () => {
       void registrarEvento("purchase_link_click", { interfaz: "home" });
     });
@@ -256,7 +260,7 @@ async function cargarHome(app, navigate, initialEvents) {
 
     const scanLink = document.createElement("a");
     scanLink.className = "event-link";
-    const scanBase = "https://qr.passflow.space/?evento=" + encodeURIComponent(evento.id);
+    const scanBase = entorno.scanner + "?evento=" + encodeURIComponent(evento.id);
     async function getScanUrl() {
       const { data: sessionData } = await supabase.auth.getSession();
       const accessToken = sessionData.session?.access_token;
@@ -325,12 +329,17 @@ async function cargarHome(app, navigate, initialEvents) {
     cabecera.append(editButton);
     const tareas = crearVerificador(gestionarEntradas, () => navigate("mercadopago"), refrescar);
     verificadores.push({ id: String(evento.id), tareas });
-    card.append(
-      cabecera, tareas.elemento, management, linksGrid
-    );
+    card.append(cabecera, tareas.elemento, management);
+    if (VENDEDORES_ACTIVOS) {
+      const bloque = bloqueVendedores(evento.id, navigate);
+      vendedores.set(String(evento.id), bloque);
+      card.append(bloque);
+    }
+    card.append(linksGrid);
     eventsContainer.appendChild(card);
   }
   void refrescar();
+  if (vendedores.size) void actualizarVendedores(vendedores);
 
   async function refrescar() {
     for (const { tareas } of verificadores) tareas.cargar();

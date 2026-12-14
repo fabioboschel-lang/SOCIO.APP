@@ -1,0 +1,73 @@
+/* El panel comparte el ancho, las tarjetas y la navegación de Mis eventos. */
+.vendedores {
+  padding-top: max(clamp(26px, 6vw, 72px), env(safe-area-inset-top));
+  overflow-wrap: anywhere;
+  color-scheme: light;
+}
+.vendedores * { min-width: 0; }
+.vendedores .home-header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.vendedores .home-brand { flex-basis: 100%; }
+.vendedores .home-title { margin-right: auto; }
+.vendedores h2 { font-size: clamp(20px, 4vw, 26px); line-height: 1.2; letter-spacing: -.035em; }
+.vendedores h3 { font-size: 17px; }
+.vendedores p { line-height: 1.5; }
+.vendedores .vd-nota, .vendedores dt { color: var(--home-muted); font-size: 14px; }
+.vendedores .vd-aviso { font-size: 14px; }
+.vendedores .vd-aviso:empty { display: none; }
+.vendedores [role="alert"] { color: #842719; }
+
+.vendedores button, .vendedores summary {
+  padding: 10px 15px;
+  border: 1px solid var(--home-line);
+  border-radius: 10px;
+  min-height: 44px;
+  background: var(--pf-superficie);
+  color: var(--home-accent);
+  font: 650 14px/1.35 system-ui, sans-serif;
+  cursor: pointer;
+}
+.vendedores button:hover, .vendedores summary:hover { background: var(--pf-lavanda); }
+.vendedores .vd-principal { background: var(--home-accent); color: white; border-color: var(--home-accent); }
+.vendedores .vd-principal:hover { background: var(--pf-violeta-oscuro); }
+.vendedores .vd-peligro { color: #842719; }
+.vendedores :disabled { opacity: .65; cursor: wait; }
+.vendedores summary { padding-inline: 0; border: none; background: transparent; }
+.vendedores details[open] > summary { margin-bottom: 8px; }
+.vendedores input:not([type="checkbox"]), .vendedores select {
+  display: block;
+  width: 100%;
+  min-height: 46px;
+  padding: 10px;
+  margin-top: 6px;
+  font: 400 16px/1.35 system-ui, sans-serif;
+  color: var(--home-text);
+  background: var(--pf-campo);
+  border: 1px solid var(--pf-borde-control);
+  border-radius: 9px;
+}
+.vendedores label { display: block; font-size: 14px; font-weight: 650; }
+.vendedores .vd-seleccion { display: flex; align-items: center; gap: 12px; min-height: 44px; font-size: 18px; cursor: pointer; }
+.vendedores input[type="checkbox"] { flex: none; width: 22px; height: 22px; accent-color: var(--home-accent); }
+.vd-fila { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.vd-grupo { display: grid; gap: 12px; }
+.vd-acciones { display: flex; flex-wrap: wrap; gap: 8px; }
+.vd-columnas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 235px), 1fr)); gap: 12px; }
+.vd-metricas { display: flex; flex-wrap: wrap; gap: 12px 18px; }
+.vd-metricas div { flex: 1 0 120px; max-width: 100%; }
+.vd-metricas dd { margin: 3px 0 0; font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.vd-resumen { background: var(--pf-lavanda); }
+.vd-resumen dd { font-size: clamp(18px, 3vw, 23px); }
+.vd-estados { display: flex; flex-wrap: wrap; gap: 6px; }
+.vd-estado { padding: 4px 10px; border-radius: 8px; background: var(--pf-lavanda); color: var(--home-muted); font-size: 13px; font-weight: 600; }
+.vd-activo { background: #ecf7ef; color: #205331; }
+.vd-pasos { display: flex; flex-wrap: wrap; list-style: none; gap: 12px; margin: 4px 0; }
+.vd-pasos li { flex: 1 1 194px; display: flex; align-items: center; gap: 9px; font-weight: 650; font-size: 15px; }
+.vd-pasos svg { flex: none; background: var(--pf-lavanda); color: var(--home-accent); padding: 9px; border-radius: 12px; }
+.vd-historial { display: grid; gap: 10px; list-style: none; }
+.vd-historial > li { display: grid; gap: 8px; padding-block: 14px; border-top: 1px solid var(--home-line); }
+.vd-codigo { display: block; color: var(--home-accent); padding: 12px; background: var(--pf-campo); border-radius: 8px; font: 650 17px/1.45 monospace; user-select: all; }
+@media (max-width: 480px) {
+  .vd-acciones button, .vd-fila > button { flex: 1 1 100%; }
+}
+.vendedores fieldset { border: 0; border-block-start: 1px solid var(--home-line); padding-top: 12px; }
+.vendedores legend { padding-right: 8px; color: var(--home-muted); font-size: 13px; }

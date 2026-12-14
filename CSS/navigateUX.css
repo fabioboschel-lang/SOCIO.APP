@@ -6,7 +6,8 @@ html:has(.navigate-ux) { scroll-padding-bottom: calc(var(--bottom-nav-height) + 
 
 .navigate-ux {
   position: fixed;
-  inset: auto max(12px, calc((100% - 370px) / 2)) calc(9px + env(safe-area-inset-bottom));
+  inset: auto max(12px, calc((100% - 410px) / 2), env(safe-area-inset-right))
+    calc(9px + env(safe-area-inset-bottom)) max(12px, calc((100% - 410px) / 2), env(safe-area-inset-left));
   z-index: 1000;
   display: flex;
   gap: 5px;
@@ -41,6 +42,10 @@ html:has(.navigate-ux) { scroll-padding-bottom: calc(var(--bottom-nav-height) + 
 .navigate-ux-item:active { transform: scale(.97); }
 .navigate-ux-item:focus-visible { outline: 2px solid var(--pf-superficie); outline-offset: -4px; }
 .navigate-ux-item[aria-current="page"]:focus-visible { outline-color: var(--pf-tinta); }
+@media (max-width: 430px) {
+  :root { --bottom-nav-height: calc(84px + env(safe-area-inset-bottom)); }
+  .navigate-ux-item { flex-direction: column; gap: 3px; padding: 5px 1px; font-size: 12px; }
+}
 @media (prefers-reduced-motion: reduce) {
   .navigate-ux-item { transition: none; }
   .navigate-ux-item:active { transform: none; }
