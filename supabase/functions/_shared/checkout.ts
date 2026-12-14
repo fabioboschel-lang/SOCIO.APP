@@ -141,7 +141,7 @@ async function crear(req: Request, metodo: Metodo, reply: Reply) {
   const card = pro ? null : datosTarjeta(b, user.email);
   if (!pro && !card) return reply({ error: "Revisá los datos de pago" }, 400);
   const token = env("VENDEDORES_ATRIBUCION") !== "false" &&
-    typeof b.vendedor_token === "string" && /^[0-9a-f]{48}$/.test(b.vendedor_token)
+    typeof b.vendedor_token === "string" && /^(?:[0-9a-f]{48}|[A-Za-z0-9]{7})$/.test(b.vendedor_token)
     ? b.vendedor_token : null;
   // La RPC bloquea el evento y persiste precio, unidades, atribución y comisión antes de cualquier cobro.
   const { data, error: reserve } = await db.rpc("vendedores_reservar", {

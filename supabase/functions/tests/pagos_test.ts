@@ -20,7 +20,7 @@ for (const [key, value] of Object.entries({
 const { checkout } = await import("../_shared/checkout.ts");
 const { webhook } = await import("../_shared/webhook.ts");
 const orden = "cc25267e-e8f6-40b8-9107-fc45e97b5569";
-const token = "e".repeat(48);
+const token = "A7k92Bx";
 const usuario = "cd7744a7-e3b9-465d-985e-8436c17ff588";
 const organizador = "ef4018d7-d681-45ea-9da2-d30beca4d56c";
 const compra = {

@@ -33,7 +33,7 @@ begin
   end loop;
   for objeto in select oid,proname,prosecdef from pg_proc where pronamespace='public'::regnamespace and proname like 'vendedores_%' loop
     assert not objeto.prosecdef;
-    assert has_function_privilege('anon',objeto.oid,'execute')=(objeto.proname='vendedores_resolver');
+    assert has_function_privilege('anon',objeto.oid,'execute')=(objeto.proname in ('vendedores_resolver','vendedores_evento'));
     assert has_function_privilege('authenticated',objeto.oid,'execute')=(objeto.proname not in ('vendedores_reservar','vendedores_confirmar'));
     assert has_function_privilege('service_role',objeto.oid,'execute')=(objeto.proname in ('vendedores_reservar','vendedores_confirmar'));
   end loop;
@@ -144,7 +144,8 @@ begin
   assert jsonb_array_length(resultado#>'{perfiles,0,eventos}')=2;
   periodo:=(resultado#>>'{perfiles,0,periodos,0,id}')::uuid;
   enlace:=resultado#>>'{perfiles,0,eventos,0,token}';
-  assert length(enlace)=48;
+  assert enlace ~ '^[A-Za-z0-9]{7}$';
+  assert public.vendedores_evento(enlace)='1';
   set local role anon;
   assert public.vendedores_resolver(1,enlace);
   assert not public.vendedores_resolver(2,enlace);
