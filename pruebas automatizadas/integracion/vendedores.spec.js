@@ -214,7 +214,10 @@ test("tres sitios, ambos pagos, QR, liquidación externa y devolución", async (
       await page.bringToFront();
       await navegar(page, "Inicio");
       await navegar(page, "Vendedores");
-      await expect(dato(resumen, "Entradas netas")).toHaveText("0");
+      await expect(dato(resumen, "Entradas vendidas")).toHaveText("0");
+      await expect(dato(resumen, "Ventas generadas")).toContainText("0,00");
+      await expect(dato(resumen, "Importe atribuido neto")).toHaveCount(0);
+      await expect(dato(resumen, "Devoluciones y contracargos")).toHaveCount(0);
       await boton(tarjeta(page, "Ana"), "Administrar vendedor").click();
       await boton(page, "Suspender").click();
       await expect(texto(page, "Vendedor suspendido.")).toBeVisible();
@@ -238,8 +241,8 @@ test("tres sitios, ambos pagos, QR, liquidación externa y devolución", async (
       expect((await escanear()).status).toBe("used");
       await boton(page, "Reactivar").click();
       await expect(texto(page, "Vendedor reactivado.")).toBeVisible();
-      await expect(dato(resumen, "Entradas netas")).toHaveText("6");
-      await expect(dato(resumen, "Ventas brutas")).toContainText("60.000,00");
+      await expect(dato(resumen, "Entradas vendidas")).toHaveText("6");
+      await expect(dato(resumen, "Ventas generadas")).toContainText("60.000,00");
       await expect(dato(resumen, "Pendientes")).toContainText("4.500,00");
     });
 
@@ -269,9 +272,19 @@ test("tres sitios, ambos pagos, QR, liquidación externa y devolución", async (
       await navegar(page, "Inicio");
       await expect(tarjeta(page, "Fiesta 1").locator(".event-vendedores")).toContainText("3 entradas netas");
       await navegar(page, "Vendedores");
-      await expect(dato(resumen, "Entradas netas")).toHaveText("3");
+      await expect(dato(resumen, "Entradas vendidas")).toHaveText("3");
+      await expect(dato(resumen, "Ventas generadas")).toContainText("60.000,00");
+      await expect(dato(tarjeta(page, "Ana"), "Ventas generadas")).toContainText("60.000,00");
       await expect(dato(resumen, "Ajuste a tu favor")).toContainText("1.500,00");
+      await page.getByLabel("Evento", { exact: true }).selectOption("2");
+      await expect(dato(resumen, "Entradas vendidas")).toHaveText("0");
+      await expect(dato(resumen, "Ventas generadas")).toContainText("30.000,00");
+      await page.getByLabel("Evento", { exact: true }).selectOption("");
       await boton(tarjeta(page, "Ana"), "Administrar vendedor").click();
+      const eventoReembolsado = page.locator(".vd-historial > li").filter({ has: page.getByRole("heading", { name: "Fiesta 2", exact: true }) });
+      await expect(dato(eventoReembolsado, "Ventas generadas")).toContainText("30.000,00");
+      await texto(eventoReembolsado, "Ver detalle del evento").click();
+      await expect(dato(eventoReembolsado, "Devoluciones y contracargos")).toContainText("30.000,00");
       await boton(page, "Corregir registro").click();
       await expect(texto(page, "Corrección registrada.")).toBeVisible();
       await expect(dato(resumen, "Pendientes")).toContainText("3.000,00");

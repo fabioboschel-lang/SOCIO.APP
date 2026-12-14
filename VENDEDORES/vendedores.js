@@ -85,7 +85,7 @@ export function Vendedores(app, contexto = {}, navigate) {
         lista.append(nodo("article", "event-card",
           nodo("div", "vd-fila", nodo("h2", "", perfil.nombre), estados(perfil)),
           metricas([["Eventos asignados", perfil.eventos.filter(e => e.asignado).length],
-            ["Entradas netas", total.entradas], ["Importe atribuido neto", moneda(total.importe)]]),
+            ["Entradas vendidas", total.entradas], ["Ventas generadas", moneda(total.bruto)]]),
           administrar));
       }
       if (!lista.childElementCount) lista.append(aviso("No hay vendedores con esos filtros."));

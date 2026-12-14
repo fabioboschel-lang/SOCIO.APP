@@ -19,13 +19,12 @@ export function resumen(perfiles, eventos, individual = false, filtrado = false)
     ? [["Eventos asignados", eventos.filter(e => e.asignado).length],
        ["Eventos con ventas", eventos.filter(e => e.ventas).length]]
     : [["Vendedores activos", perfiles.filter(p => p.activo && (!filtrado || p.eventos.some(e => e.asignado))).length]];
-  ventas.push(["Entradas netas", total.entradas], ["Ventas brutas", moneda(total.bruto)],
-    ["Devoluciones y contracargos", moneda(total.devuelto)], ["Importe atribuido neto", moneda(total.importe)]);
+  ventas.push(["Entradas vendidas", total.entradas], ["Ventas generadas", moneda(total.bruto)]);
 
   const seccion = nodo("section", "event-card vd-resumen",
     nodo("h2", "", individual ? "Rendimiento" : "Rendimiento del equipo"), metricas(ventas),
     nodo("p", "vd-nota", (filtrado ? "Evento seleccionado" : "Todos los eventos") +
-      " · Compras confirmadas en ARS. Los importes netos descuentan devoluciones y contracargos, sin restar cargos de cobro."));
+      " · Entradas vendidas: excluye las totalmente revertidas. Ventas generadas: compras confirmadas en ARS, antes de devoluciones, contracargos y comisiones."));
 
   if (eventos.some(e => e.comision != null || e.tipo !== "ninguna") ||
       perfiles.some(p => p.tipo !== "ninguna" || p.pagos.length)) {

@@ -62,7 +62,7 @@ function historialEventos(perfil) {
       nodo("div", "vd-fila", nodo("h3", "", evento.nombre), nodo("span", "vd-estado", estado)),
       nodo("p", "vd-nota", fecha(evento.fecha) + " · " + evento.estado),
       nodo("p", "", origen + " · " + comision(evento.tipo, evento.valor)),
-      metricas([["Entradas netas", evento.entradas], ["Importe neto", pesos(evento.importe)],
+      metricas([["Entradas vendidas", evento.entradas], ["Ventas generadas", pesos(evento.bruto)],
         ["Comisión generada", evento.comision == null && evento.tipo === "ninguna"
           ? "Comisión no configurada" : pesos(evento.comision ?? 0)]]));
 
@@ -78,7 +78,7 @@ function historialEventos(perfil) {
       lista.append(detalle);
     }
     const detalle = nodo("details", "", nodo("summary", "", "Ver detalle del evento"),
-      metricas([["Ventas brutas", pesos(evento.bruto)], ["Devoluciones y contracargos", pesos(evento.devuelto)]]),
+      metricas([["Devoluciones y contracargos", pesos(evento.devuelto)]]),
       lista.childElementCount ? lista : nodo("p", "vd-nota", "Sin movimientos."));
     fila.append(detalle);
     eventos.append(fila);

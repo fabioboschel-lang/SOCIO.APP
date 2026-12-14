@@ -13,7 +13,7 @@ function fila(perfil, evento) {
   const tarjeta = nodo("section", "event-card",
     nodo("div", "vd-fila", nodo("label", "vd-seleccion", seleccionar, perfil.nombre), estados(perfil)));
   if (anterior?.ventas) {
-    tarjeta.append(nodo("p", "vd-nota", `${anterior.entradas} entradas netas · ${pesos(anterior.importe)} atribuidos`));
+    tarjeta.append(nodo("p", "vd-nota", `${anterior.entradas} entradas vendidas · ${pesos(anterior.bruto)} en ventas generadas`));
   }
   tarjeta.append(opciones);
   function actualizar() {
@@ -60,6 +60,7 @@ export function VendedoresEvento(app, { eventoId }, navigate) {
     const filas = perfiles.map(perfil => fila(perfil, evento));
     const formulario = nodo("form", "vd-grupo",
       nodo("p", "vd-nota", "Elegí quién vende en este evento. Los vendedores pendientes o suspendidos podrán vender una vez que estén vinculados y activos. Los cambios de comisión aplican solo a nuevas compras."),
+      nodo("p", "vd-nota", "Las entradas vendidas excluyen las totalmente revertidas. Las ventas generadas se muestran antes de devoluciones, contracargos y comisiones."),
       ...filas.map(f => f.tarjeta));
     enviar(formulario, "Guardar vendedores", async () => {
       if (filas.some(f => f.tieneVentasAlQuitar()) &&
